@@ -45,7 +45,7 @@ DRM-protected services such as Netflix and Spotify are not supported.
 2. Run it. The setup is not signed, so Windows may warn you: click **More info**, then **Run anyway**.
 3. Open **Tessa Downloader** from the Start menu.
 
-No administrator password is needed. To run it without installing, extract [Tessa-Downloader-windows.zip](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-windows.zip) and run `Tessa Downloader.exe`.
+No administrator password is needed.
 
 Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
 
@@ -53,9 +53,9 @@ Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
 
 For 64-bit Intel and AMD PCs with Ubuntu 22.04, or another system at least as new.
 
-1. Download [Tessa-Downloader-linux.tar.gz](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-linux.tar.gz).
-2. Extract it: `tar -xzf Tessa-Downloader-linux.tar.gz`
-3. Run it: `./"Tessa-Downloader/Tessa Downloader"`
+1. Download [Tessa-Downloader-linux.AppImage](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-linux.AppImage).
+2. Allow it to run: right-click it, open **Properties**, and turn on **Executable as Program**. In Terminal: `chmod +x Tessa-Downloader-linux.AppImage`
+3. Double-click it.
 
 To split large downloads into parts, or use FTP links, also install aria2 (on Ubuntu: `sudo apt install aria2`).
 
@@ -64,8 +64,8 @@ To split large downloads into parts, or use FTP links, also install aria2 (on Ub
 For both Apple and Intel chips.
 
 1. Install [Homebrew](https://brew.sh), then in Terminal run `brew install ffmpeg aria2`.
-2. Download [Tessa-Downloader-mac.zip](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-mac.zip) and open it.
-3. Drag **Tessa Downloader** into your **Applications** folder.
+2. Download [Tessa-Downloader-mac.dmg](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-mac.dmg) and open it.
+3. Drag **Tessa Downloader** onto the **Applications** folder beside it.
 4. Open it. The app is not signed with an Apple developer account, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 The Linux and Mac versions are new. They pass the automated tests but have not been tried by a person yet, so please report problems on Discord.
