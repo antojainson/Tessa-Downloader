@@ -1,0 +1,5 @@
+# Build output, and the tools and settings that sit beside the built app
+target/
+dist/
+# The packed download, which goes on GitHub's Releases page
+release/
