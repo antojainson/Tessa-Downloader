@@ -1,0 +1,59 @@
+# Builds the Windows setup program, tries it, and adds it to the latest release
+# if it does not have it yet. A file already there is never replaced.
+name: Windows setup
+
+on:
+  push:
+    branches: [main]
+    paths: ["rust/**", "installer/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build
+        working-directory: rust
+        run: |
+          rustup update stable
+          cargo test --release *> test.log
+          if ($LASTEXITCODE) { Get-Content test.log -Tail 30 | ForEach-Object { "::error::$_" }; exit 1 }
+          cargo run --release --example package *> build.log
+          if ($LASTEXITCODE) { Get-Content build.log -Tail 30 | ForEach-Object { "::error::$_" }; exit 1 }
+      - name: Make the setup program
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q installer\tessa.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install it and check that the app opens
+        run: |
+          $setup = Start-Process release\Tessa-Downloader-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode) { "::error::Setup ended with $($setup.ExitCode)"; exit 1 }
+          $folder = "$env:LOCALAPPDATA\Programs\Tessa Downloader"
+          foreach ($name in 'Tessa Downloader.exe','yt-dlp.exe','ffmpeg.exe','ffprobe.exe','aria2c.exe') {
+            if (-not (Test-Path "$folder\$name")) { "::error::$name was not installed"; exit 1 }
+          }
+          $app = Start-Process "$folder\Tessa Downloader.exe" -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { "::error::The app closed with $($app.ExitCode)"; exit 1 }
+          Stop-Process -Id $app.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: release/Tessa-Downloader-setup.exe
+      - name: Add to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh release view --json tagName -q .tagName
+          if ((gh release view $tag --json assets -q '.assets[].name') -notcontains 'Tessa-Downloader-setup.exe') {
+            gh release upload $tag release\Tessa-Downloader-setup.exe
+          }
