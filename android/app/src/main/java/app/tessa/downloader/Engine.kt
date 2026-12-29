@@ -56,10 +56,14 @@ object Engine {
                 video(context, item, folder)
             } catch (error: Exception) {
                 // Not a video site: see what the address itself is.
-                if ("Unsupported URL" !in error.message.orEmpty()) throw error
+                val message = error.message.orEmpty()
+                if (listOf("Unsupported URL", "No video formats found", "No video could be found").none { it in message }) {
+                    throw error
+                }
                 val type = contentType(link)
                 when {
                     type != null && !type.startsWith("text/html") -> aria2(context, item, folder, listOf(link))
+                    found(context, item, folder) -> {}
                     item.settings.playlist -> aria2(context, item, folder, picturesOn(link).ifEmpty { throw error })
                     else -> throw error
                 }
@@ -75,6 +79,25 @@ object Engine {
 
     private fun video(context: Context, item: Item, folder: File) =
         run(context, item, videoRequest(context, item, folder))
+
+    /**
+     * For a page yt-dlp does not know: looks for video addresses in it. Takes the first that
+     * downloads, or all of them for a playlist. Says whether any did.
+     */
+    private fun found(context: Context, item: Item, folder: File): Boolean {
+        val page = PageVideos.on(item.link) { open(it) }
+        val run = item.run
+        var saved = false
+        for (link in page.links) {
+            if (item.run != run) break
+            val got = runCatching {
+                run(context, item, videoRequest(context, item, folder, link, page))
+            }.isSuccess
+            saved = saved || got
+            if (got && !item.settings.playlist) break
+        }
+        return saved
+    }
 
     private fun run(context: Context, item: Item, request: YoutubeDLRequest) {
         val run = item.run
@@ -136,7 +159,14 @@ object Engine {
         cookies(context, item, folder, this)
     }
 
-    private fun videoRequest(context: Context, item: Item, folder: File) = YoutubeDLRequest(item.link).apply {
+    /** For the item's link, or for a video [found] in its page. */
+    private fun videoRequest(
+        context: Context,
+        item: Item,
+        folder: File,
+        link: String = item.link,
+        found: PageVideos.Page? = null,
+    ) = YoutubeDLRequest(link).apply {
         val settings = item.settings
         addOption("--ignore-config")
         addOption("--newline")
@@ -179,7 +209,10 @@ object Engine {
                 }
             }
         }
-        var name = "%(title).80B [%(id)s]"
+        // A video found in a page is named after the page. "%" would start a template field.
+        val title = found?.title.orEmpty().take(60).replace(Regex("""[\\/:*?"<>|]"""), " ").replace("%", "%%").trim()
+        var name = if (title.isEmpty()) "%(title).80B [%(id)s]" else "$title [%(id).40B]"
+        if (found != null) addOption("--referer", found.referer)
         val start = parseTime(settings.clipStart)
         val end = parseTime(settings.clipEnd)
         val clip = start != null || end != null

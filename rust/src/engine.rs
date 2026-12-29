@@ -917,6 +917,73 @@ fn download_torrent(
     Ok(true)
 }
 
+/// Converts the finished videos if asked to, and announces them.
+fn report_videos(
+    tools: &Path,
+    settings: &Settings,
+    outcome: &mut Outcome,
+    cancel: &AtomicBool,
+    emit: &dyn Fn(Event),
+) {
+    for path in std::mem::take(&mut outcome.video_paths) {
+        if settings.fps == Fps::F30 && !settings.format.is_audio() {
+            if let Err(error) = limit_to_30fps(tools, &path, cancel, emit) {
+                emit(Event::Log(format!("ERROR: {error}")));
+                outcome.success = false;
+            }
+        }
+        if path.is_file() {
+            emit(Event::File(path));
+        }
+    }
+}
+
+/// yt-dlp's arguments for a video found in a page, named after the page.
+fn found_args(tools: &Path, settings: &Settings, link: &str, page: &web::PageVideos) -> Vec<String> {
+    let mut args = build_args(tools, settings, link);
+    // "%" would start a field of the name template.
+    let title: String = page.title.chars().take(80).collect::<String>().replace('%', "%%");
+    if !title.is_empty()
+        && let Some(at) = args.iter().position(|arg| arg == "-o")
+    {
+        // The ID still tells two videos of one page apart.
+        args[at + 1] = args[at + 1].replace("%(title).100B", &title);
+    }
+    args.splice(0..0, ["--referer".to_string(), page.referer.clone()]);
+    args
+}
+
+/// For a page yt-dlp does not know: looks for video addresses in it. Takes the
+/// first that downloads, or all of them for a playlist. Says whether any did.
+fn download_found(
+    tools: &Path,
+    url: &str,
+    settings: &Settings,
+    cookies: Option<&Path>,
+    cancel: &AtomicBool,
+    emit: &dyn Fn(Event),
+) -> Result<bool, String> {
+    let page = web::page_videos(url, cookies);
+    if page.links.is_empty() {
+        return Ok(false);
+    }
+    emit(Event::Log(format!("Found {} video address(es) in the page.", page.links.len())));
+    let mut saved = false;
+    for link in &page.links {
+        if cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let mut video = run_tool(tools, &found_args(tools, settings, link, &page), cancel, emit)?;
+        let got = video.success && video.files > 0;
+        report_videos(tools, settings, &mut video, cancel, emit);
+        saved |= got;
+        if got && !settings.playlist {
+            break;
+        }
+    }
+    Ok(saved)
+}
+
 /// Downloads one link: the videos first, then any photos in an Instagram post.
 fn download_one(
     tools: &Path,
@@ -952,17 +1019,7 @@ fn download_one(
         web::Link::Page => {}
     }
     let mut video = run_tool(tools, &build_args(tools, settings, url), cancel, emit)?;
-    for path in std::mem::take(&mut video.video_paths) {
-        if settings.fps == Fps::F30 && !settings.format.is_audio() {
-            if let Err(error) = limit_to_30fps(tools, &path, cancel, emit) {
-                emit(Event::Log(format!("ERROR: {error}")));
-                video.success = false;
-            }
-        }
-        if path.is_file() {
-            emit(Event::File(path));
-        }
-    }
+    report_videos(tools, settings, &mut video, cancel, emit);
     let clip_too_late = settings.clip.is_some() && video.filtered;
     if clip_too_late {
         emit(Event::Log("ERROR: The clip starts after the video ends.".into()));
@@ -983,6 +1040,9 @@ fn download_one(
     }
 
     let cookies = (settings.login == "cookies.txt file").then_some(settings.cookie_file.as_path());
+    if !url.contains("instagram.com") && download_found(tools, url, settings, cookies, cancel, emit)? {
+        return Ok(video.other_errors == 0 && !clip_too_late);
+    }
     let files = if url.contains("instagram.com") {
         Vec::new()
     } else {
@@ -1408,6 +1468,59 @@ mod tests {
     }
 
     /// Ordinary websites: video file, embedded video, picture, page picture, nothing.
+    #[test]
+    #[ignore]
+    fn real_hidden_video() {
+        use std::io::{Read, Write};
+        let tools = PathBuf::from(std::env::var("TOOLS_DIR").unwrap());
+        let out = PathBuf::from(std::env::var("OUT_DIR_TEST").unwrap());
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let site = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let mut request = [0; 4096];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                // The address is only written inside a script, or in a player's page.
+                let body = if request.contains(" /framed") {
+                    r#"<title>Framed</title><iframe src="/script"></iframe>"#
+                } else {
+                    r#"<title>Hidden 100% clip</title><script>var p = {"hd":"https:\/\/www.w3schools.com\/html\/mov_bbb.mp4"};</script>"#
+                };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        for name in ["script", "framed"] {
+            let settings = Settings {
+                folder: out.join(name),
+                quality: Quality::Best,
+                format: Format::Mp4,
+                fps: Fps::Original,
+                playlist: false,
+                login: "None".to_string(),
+                cookie_file: PathBuf::new(),
+                clip: None,
+                parts: 1,
+                extras: Extras::default(),
+            };
+            let saved = std::cell::RefCell::new(Vec::new());
+            download(&tools, &[format!("{site}/{name}")], &settings, &AtomicBool::new(false), &|event| {
+                match event {
+                    Event::File(path) => saved.borrow_mut().push(path),
+                    Event::Log(line) => println!("{line}"),
+                    _ => {}
+                }
+            });
+            let saved = saved.into_inner();
+            println!("{name}: {saved:?}");
+            assert_eq!(saved.len(), 1, "{name}");
+        }
+    }
+
     #[test]
     #[ignore]
     fn real_websites() {

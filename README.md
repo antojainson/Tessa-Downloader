@@ -29,6 +29,7 @@
 ## Features on Windows, Linux and Mac
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
+- **Videos from other web pages**: if a site is not recognised, the app looks for the video inside the page
 - **Choose the quality**, frame rate, or just a clip of a video
 - **Photos** from Instagram and other websites
 - **Large files** split into parts, with pause and resume

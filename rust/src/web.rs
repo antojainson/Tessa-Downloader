@@ -1,4 +1,4 @@
-//! Saves pictures from ordinary web pages.
+//! Finds videos, files and pictures in ordinary web pages.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -237,6 +237,155 @@ pub fn page_files(url: &str, cookie_file: Option<&Path>) -> Vec<String> {
     }
 }
 
+/// Endings of a video file or of a stream's list of pieces.
+const VIDEO_ENDINGS: [&str; 7] = ["mp4", "m4v", "webm", "mov", "mkv", "m3u8", "mpd"];
+/// Embedded players looked into when a page shows no video itself.
+const PLAYERS: usize = 5;
+
+/// What a page says about the videos on it.
+#[derive(Debug, Default)]
+pub struct PageVideos {
+    /// Addresses of videos, the likeliest first.
+    pub links: Vec<String>,
+    /// The page's title, to name the download after.
+    pub title: String,
+    /// Where the videos were found, which some servers ask to be told.
+    pub referer: String,
+}
+
+fn is_video_address(url: &Url) -> bool {
+    url.path().rsplit_once('.').is_some_and(|(_, ending)| {
+        VIDEO_ENDINGS.iter().any(|known| ending.eq_ignore_ascii_case(known))
+    })
+}
+
+/// Undoes the escaping that hides addresses inside scripts and attributes.
+fn unescaped(html: &str) -> String {
+    html.replace("\\/", "/")
+        .replace("\\u002F", "/")
+        .replace("\\u002f", "/")
+        .replace("\\u0026", "&")
+        .replace("&quot;", "\"")
+        .replace("&#34;", "\"")
+        .replace("&amp;", "&")
+}
+
+/// The video addresses in a page: what its tags play, then any other mentioned.
+fn video_links(html: &str, base: &str) -> Vec<String> {
+    let Ok(base) = Url::parse(base) else {
+        return Vec::new();
+    };
+    let html = unescaped(html);
+    let mut found: Vec<String> = Vec::new();
+    let mut add = |link: &str, must_end: bool| {
+        if let Ok(full) = base.join(link.trim())
+            && matches!(full.scheme(), "http" | "https")
+            && (!must_end || is_video_address(&full))
+            && !found.contains(&full.to_string())
+        {
+            found.push(full.to_string());
+        }
+    };
+    for start in ["<video", "<source"] {
+        for tag in tags(&html, start) {
+            if let Some(link) = attribute(tag, "src").or_else(|| attribute(tag, "data-src")) {
+                add(&link, false);
+            }
+        }
+    }
+    for tag in tags(&html, "<meta") {
+        let key = attribute(tag, "property").or_else(|| attribute(tag, "name"));
+        let Some(content) = attribute(tag, "content") else {
+            continue;
+        };
+        match key.as_deref() {
+            Some("twitter:player:stream") => add(&content, false),
+            // Often a player page instead, so it has to look like a video.
+            Some("og:video" | "og:video:url" | "og:video:secure_url") => add(&content, true),
+            _ => {}
+        }
+    }
+    // Scripts and data: streams first, as they hold every quality.
+    let words: Vec<&str> = html
+        .split(|c: char| c.is_ascii_whitespace() || "\"'`<>(),".contains(c))
+        .filter(|word| ["http://", "https://", "//", "/"].iter().any(|start| word.starts_with(start)))
+        .collect();
+    for streams in [true, false] {
+        for word in &words {
+            let path = word.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
+            if (path.ends_with(".m3u8") || path.ends_with(".mpd")) == streams {
+                add(word, true);
+            }
+        }
+    }
+    found.truncate(MAX_PICTURES);
+    found
+}
+
+/// The addresses of the players set into a page.
+fn frames(html: &str, base: &str) -> Vec<String> {
+    let base = Url::parse(base).ok();
+    tags(html, "<iframe")
+        .into_iter()
+        .filter_map(|tag| attribute(tag, "src").or_else(|| attribute(tag, "data-src")))
+        .filter_map(|src| base.as_ref()?.join(src.trim()).ok())
+        .filter(|url| matches!(url.scheme(), "http" | "https"))
+        .map(String::from)
+        .take(PLAYERS)
+        .collect()
+}
+
+fn page_title(html: &str) -> String {
+    let named = tags(html, "<meta")
+        .into_iter()
+        .find(|tag| attribute(tag, "property").as_deref() == Some("og:title"))
+        .and_then(|tag| attribute(tag, "content"));
+    let title = named.unwrap_or_else(|| {
+        let lower = html.to_ascii_lowercase();
+        let Some(tag) = lower.find("<title") else {
+            return String::new();
+        };
+        let Some(start) = lower[tag..].find('>').map(|end| tag + end + 1) else {
+            return String::new();
+        };
+        let end = lower[start..].find("</title").map_or(start, |end| start + end);
+        html[start..end].to_string()
+    });
+    let title = unescaped(&title).replace("&#39;", "'");
+    title.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The videos on the web page at `url`, or in a player set into it.
+pub fn page_videos(url: &str, cookie_file: Option<&Path>) -> PageVideos {
+    let read = |url: &str| match fetch(url, cookie_file) {
+        Ok(page) if page.content_type.contains("html") => {
+            Some((String::from_utf8_lossy(&page.body).into_owned(), page.url))
+        }
+        _ => None,
+    };
+    let Some((html, address)) = read(url) else {
+        return PageVideos::default();
+    };
+    let mut videos = PageVideos {
+        links: video_links(&html, &address),
+        title: page_title(&html),
+        referer: address.clone(),
+    };
+    if videos.links.is_empty() {
+        for frame in frames(&html, &address) {
+            let Some((inner, inner_address)) = read(&frame) else {
+                continue;
+            };
+            videos.links = video_links(&inner, &inner_address);
+            if !videos.links.is_empty() {
+                videos.referer = inner_address;
+                break;
+            }
+        }
+    }
+    videos
+}
+
 /// A file name taken from the address, made safe for Windows and never reused.
 fn free_path(folder: &Path, url: &str, extension: &str) -> PathBuf {
     let last = Url::parse(url)
@@ -345,6 +494,29 @@ mod tests {
                 "https://site.test/get/App.ZIP?v=2",
                 "ftp://files.test/a.iso",
             ]
+        );
+    }
+
+    #[test]
+    fn finds_videos_in_a_page() {
+        let html = r#"<title> My
+            Clip </title><video src="blob:https://site.test/1"><source src='low.mp4'></video>
+            <meta property="og:video" content="https://site.test/player.swf">
+            <script>var a = {"file":"https:\/\/cdn.test\/v\/all.m3u8?t=1&u=2"};
+            var b = "//cdn.test/hd.webm"; var c = "/img/a.jpg";</script>"#;
+        let base = "https://site.test/dir/page";
+        assert_eq!(
+            video_links(html, base),
+            [
+                "https://site.test/dir/low.mp4",
+                "https://cdn.test/v/all.m3u8?t=1&u=2",
+                "https://cdn.test/hd.webm",
+            ]
+        );
+        assert_eq!(page_title(html), "My Clip");
+        assert_eq!(
+            frames(r#"<iframe src="/embed/5"></iframe>"#, base),
+            ["https://site.test/embed/5"]
         );
     }
 
