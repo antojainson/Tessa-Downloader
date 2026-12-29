@@ -4,7 +4,7 @@
 
 <h1 align="center">Tessa Downloader</h1>
 
-<p align="center">A video, photo, file and torrent downloader for Windows, Linux and Mac, with a video and music downloader for Android.</p>
+<p align="center">A video, photo, file and torrent downloader for Windows, Linux and Mac, and for Android.</p>
 
 <p align="center">
   <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
@@ -97,11 +97,19 @@ A separate app for Android 10 or newer. It works on its own, without the PC.
 1. Open the [Releases page](https://github.com/antojainson/-Tessa-Downloader/releases) on your phone and download `Tessa-Downloader-android.apk`. For an older 32-bit phone, take `Tessa-Downloader-android-32bit.apk`.
 2. Open the file and allow your browser to install apps when Android asks.
 3. Paste a link, or use **Share** in another app and choose **Tessa Downloader**.
-4. Pick video or audio and the quality, then tap **Download**.
+4. Choose your options, then tap **Download**.
 
-Files are saved in `Download/Tessa`. If a site stops working, tap **Update downloader**.
+The Android app has the same look and options as the computer app:
 
-The Android app downloads videos and audio. Torrents and photo posts are only in the Windows, Linux and Mac apps. There is no iPhone app.
+- Video and audio in all the same formats, with quality, frame rate, clips and whole playlists
+- Torrents from a magnet link or a `.torrent` file
+- Split downloads, speed limit, a queue and a start time
+- A downloads list with pause, resume, search and delete
+- Subtitles, chapters and sponsor removal
+
+Files are saved in `Download/Tessa`, or a folder you choose under **Settings**. If a site stops working, open **Settings** and tap **Update downloader**.
+
+For private videos, Android can only use a `cookies.txt` file, not your browser's sign-in. There is no browser extension, and no iPhone app.
 
 ## Build from source
 
