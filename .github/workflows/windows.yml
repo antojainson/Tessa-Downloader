@@ -54,6 +54,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = gh release view --json tagName -q .tagName
-          if ((gh release view $tag --json assets -q '.assets[].name') -notcontains 'Tessa-Downloader-setup.exe') {
+          $assets = gh release view $tag --json assets -q '.assets[].name'
+          if ($assets -notcontains 'Tessa-Downloader-setup.exe') {
             gh release upload $tag release\Tessa-Downloader-setup.exe
           }
+          if ($assets -contains 'Tessa-Downloader-windows.zip') {
+            gh release delete-asset $tag Tessa-Downloader-windows.zip --yes
+          }
+          gh release edit $tag --notes-file .github\release-notes.md

@@ -24,6 +24,13 @@ pub fn installed(name: &str) -> Option<PathBuf> {
 /// A tool the app uses: the copy beside the app, or else one installed on the system.
 pub fn tool(tools: &Path, name: &str) -> PathBuf {
     let beside = tools.join(program(name));
+    // yt-dlp updates itself, so a packaged app runs a copy it is able to change.
+    if name == "yt-dlp"
+        && let Some(folder) = data_folder(tools)
+        && let Some(copy) = newer_copy(&beside, &folder.join(name))
+    {
+        return copy;
+    }
     if cfg!(windows) || beside.is_file() {
         return beside;
     }
@@ -80,16 +87,52 @@ pub fn open_page(address: &str) {
     }
 }
 
-/// Where the app keeps its own files: beside itself, except inside a Mac app,
-/// which should not be written to.
+/// Inside a Mac app or a Linux AppImage nothing should be written, so their
+/// files go in a folder of the user's. `None` means beside the app.
+fn data_folder(tools: &Path) -> Option<PathBuf> {
+    let place = if cfg!(target_os = "macos") && tools.ends_with("Contents/MacOS") {
+        "Library/Application Support/Tessa Downloader"
+    } else if cfg!(target_os = "linux")
+        && std::env::var_os("APPDIR").is_some_and(|app| tools.starts_with(app))
+    {
+        ".local/share/tessa-downloader"
+    } else {
+        return None;
+    };
+    let folder = PathBuf::from(std::env::var_os("HOME")?).join(place);
+    std::fs::create_dir_all(&folder).ok()?;
+    Some(folder)
+}
+
+/// Copies `from` to `to` unless `to` is already at least as new.
+fn newer_copy(from: &Path, to: &Path) -> Option<PathBuf> {
+    let changed = |path: &Path| path.metadata().and_then(|file| file.modified()).ok();
+    if changed(to).is_none_or(|have| changed(from).is_some_and(|shipped| shipped > have)) {
+        // Copied under another name first, so a half-written file is never run.
+        let part = to.with_extension("new");
+        std::fs::copy(from, &part).ok()?;
+        std::fs::rename(&part, to).ok()?;
+    }
+    Some(to.to_path_buf())
+}
+
+/// Where the app keeps its own files, such as its settings.
 pub fn saved(tools: &Path, name: &str) -> PathBuf {
-    if cfg!(target_os = "macos") && tools.ends_with("Contents/MacOS") {
-        if let Some(home) = std::env::var_os("HOME") {
-            let folder = PathBuf::from(home).join("Library/Application Support/Tessa Downloader");
-            if std::fs::create_dir_all(&folder).is_ok() {
-                return folder.join(name);
-            }
+    data_folder(tools).unwrap_or_else(|| tools.to_path_buf()).join(name)
+}
+
+/// The browser extension's folder. The browser keeps reading it, so a packaged
+/// app copies it somewhere that stays put.
+pub fn extension(tools: &Path) -> PathBuf {
+    let shipped = tools.join("browser-extension");
+    let Some(folder) = data_folder(tools) else { return shipped };
+    let copy = folder.join("browser-extension");
+    if std::fs::create_dir_all(&copy).is_ok()
+        && let Ok(files) = std::fs::read_dir(&shipped)
+    {
+        for file in files.flatten() {
+            let _ = std::fs::copy(file.path(), copy.join(file.file_name()));
         }
     }
-    tools.join(name)
+    copy
 }

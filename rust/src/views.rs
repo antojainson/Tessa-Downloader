@@ -436,7 +436,7 @@ impl App {
         });
         centred(ui, "browser_row", |ui| {
             if glass::button(ui, true, theme::primary("Open extension folder")).clicked() {
-                let folder = self.tools.join("browser-extension");
+                let folder = platform::extension(&self.tools);
                 platform::open(folder);
             }
             if glass::button(ui, true, egui::Button::new("Copy brave://extensions")).clicked() {
