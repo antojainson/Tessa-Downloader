@@ -86,3 +86,11 @@ For Android you need JDK 17 or newer and the Android SDK. In the `android` folde
 [youtubedl-android](https://github.com/yausername/youtubedl-android), [egui](https://github.com/emilk/egui), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [aria2](https://aria2.github.io), [librqbit](https://github.com/ikatson/rqbit) and the [Inter](https://github.com/rsms/inter) font.
 
 Please download only what you have the right to.
+
+## Licence
+
+Copyright (C) 2026 antojainson
+
+Tessa Downloader is free software under the [GNU General Public License, version 3 or later](LICENSE). You may use, share and change it, and if you pass it on, you must share your source under the same licence. It comes with no warranty.
+
+The tools and the font it ships with keep their own licences. The [Inter licence](rust/assets/Inter-OFL.txt) is included.
