@@ -7,7 +7,7 @@
 <p align="center">A video, photo, file and torrent downloader for Windows, Linux and Mac, with a video and music downloader for Android.</p>
 
 <p align="center">
-  <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
+  <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
   &nbsp;
   <a href="#install-on-linux"><img src="https://img.shields.io/badge/Download-for%20Linux-E8A317?style=for-the-badge" alt="Download for Linux" height="40"></a>
   &nbsp;
@@ -33,11 +33,13 @@ DRM-protected services such as Netflix and Spotify are not supported.
 
 ## Install on Windows
 
-1. Open the [Releases page](https://github.com/antojainson/-Tessa-Downloader/releases) and download `Tessa-Downloader-windows.zip`.
-2. Extract the whole ZIP into a folder.
-3. Run `Tessa Downloader.exe`.
+1. Download [Tessa-Downloader-setup.exe](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe).
+2. Run it. The setup is not signed, so Windows may warn you: click **More info**, then **Run anyway**.
+3. Open **Tessa Downloader** from the Start menu.
 
-Keep the files together, because the app uses the tools beside it. Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
+No administrator password is needed. To run it without installing, extract [Tessa-Downloader-windows.zip](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-windows.zip) and run `Tessa Downloader.exe`.
+
+Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
 
 ## Install on Linux
 
