@@ -39,6 +39,8 @@ jobs:
           if [ "$status" != 124 ]; then tail -20 run.log | sed 's/^/::error::/'; exit 1; fi
       - name: Pack
         run: |
+          # Say which command failed, where it can be read without signing in.
+          trap 'echo "::error::Failed: $BASH_COMMAND"' ERR
           out="$RUNNER_TEMP/Tessa-Downloader"
           mkdir -p "$out/browser-extension"
           cp target/release/video-downloader "$out/Tessa Downloader"
@@ -66,7 +68,8 @@ jobs:
           chmod +x "$app/AppRun"
           curl -fsSL https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
-          ARCH=x86_64 "$RUNNER_TEMP/appimagetool" --appimage-extract-and-run "$app" "$RUNNER_TEMP/Tessa-Downloader-linux.AppImage"
+          ARCH=x86_64 "$RUNNER_TEMP/appimagetool" --appimage-extract-and-run "$app" "$RUNNER_TEMP/Tessa-Downloader-linux.AppImage" > tool.log 2>&1 \
+            || { tail -15 tool.log | sed 's/^/::error::/'; exit 1; }
       - name: Check that the AppImage stays open
         run: |
           status=0
