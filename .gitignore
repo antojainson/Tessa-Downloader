@@ -3,3 +3,9 @@ target/
 dist/
 # The packed download, which goes on GitHub's Releases page
 release/
+
+# Android build output and this PC's paths
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks

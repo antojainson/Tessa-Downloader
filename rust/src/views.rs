@@ -16,13 +16,12 @@ pub enum View {
     All,
     Torrents,
     Browser,
-    Phone,
     Settings,
 }
 
 impl View {
-    const ALL: [View; 6] =
-        [Self::Download, Self::Torrents, Self::Browser, Self::Phone, Self::All, Self::Settings];
+    const ALL: [View; 5] =
+        [Self::Download, Self::Torrents, Self::Browser, Self::All, Self::Settings];
 
     fn title(self) -> &'static str {
         match self {
@@ -30,7 +29,6 @@ impl View {
             Self::All => "Downloads",
             Self::Torrents => "Torrents",
             Self::Browser => "Browser",
-            Self::Phone => "Phone",
             Self::Settings => "Settings",
         }
     }
@@ -201,12 +199,6 @@ fn view_icon(painter: &egui::Painter, middle: egui::Pos2, view: View, color: egu
             path(arc(0.0, 0.0, 3.3, 7.5, 0.0, 1.0), line);
             painter.line_segment([point(-7.5, 0.0), point(7.5, 0.0)], line);
         }
-        // A telephone.
-        View::Phone => {
-            let body = egui::Rect::from_center_size(middle, vec2(10.0, 16.0));
-            painter.rect_stroke(body, 2.5, line, egui::StrokeKind::Middle);
-            painter.line_segment([point(-1.5, 5.0), point(1.5, 5.0)], line);
-        }
         // An arrow dropping into a tray.
         View::All => {
             painter.line_segment([point(0.0, -7.5), point(0.0, 2.5)], line);
@@ -335,23 +327,6 @@ fn resize_edges(ctx: &egui::Context) {
     }
 }
 
-/// Draws a QR code, black on white with the blank border scanners need.
-fn qr_code(ui: &mut egui::Ui, text: &str) {
-    let Ok(code) = qrcode::QrCode::new(text) else { return };
-    let width = code.width();
-    let cell = (220.0 / (width + 8) as f32).floor().max(2.0);
-    let side = cell * (width + 8) as f32;
-    let (rect, _) = ui.allocate_exact_size(vec2(side, side), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 4.0, egui::Color32::WHITE);
-    for (index, color) in code.to_colors().into_iter().enumerate() {
-        if color == qrcode::Color::Dark {
-            let at = vec2((index % width + 4) as f32, (index / width + 4) as f32) * cell;
-            let square = egui::Rect::from_min_size(rect.min + at, vec2(cell, cell));
-            ui.painter().rect_filled(square, 0.0, egui::Color32::BLACK);
-        }
-    }
-}
-
 fn muted(text: impl Into<String>) -> RichText {
     RichText::new(text).color(theme::muted())
 }
@@ -440,47 +415,6 @@ impl App {
                 ui.painter().circle_filled(at, 4.0, theme::green());
             }
         }
-    }
-
-    /// Turns the page for phones on and off, and shows how to open it.
-    fn phone_setup(&mut self, ui: &mut egui::Ui) {
-        ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Download from your phone").size(22.0).strong());
-            ui.label(muted("For iPhone and Android. The phone and this PC must be on the same Wi-Fi."));
-            ui.add_space(10.0);
-            if self.phone.is_none() {
-                let turn_on = theme::primary("Turn on").min_size(vec2(220.0, 42.0));
-                if glass::button(ui, true, turn_on).clicked() {
-                    self.start_phone(ui.ctx());
-                }
-                ui.add_space(6.0);
-                ui.label(muted("If Windows asks, allow access on private networks only."));
-                return;
-            }
-            match &self.phone_address {
-                Some(address) => {
-                    ui.label("Scan this with your phone's camera:");
-                    ui.add_space(6.0);
-                    qr_code(ui, address);
-                    ui.add_space(6.0);
-                    ui.add(egui::Label::new(RichText::new(address).monospace()).wrap());
-                    ui.add_space(6.0);
-                    if glass::button(ui, true, egui::Button::new("Copy address")).clicked() {
-                        ui.ctx().copy_text(address.clone());
-                    }
-                }
-                None => {
-                    ui.label(RichText::new("No home network was found.").color(theme::red()));
-                }
-            }
-            ui.add_space(10.0);
-            ui.label(muted("Anyone with this address can send downloads to this PC. Use it on your own Wi-Fi."));
-            ui.add_space(6.0);
-            if glass::button(ui, true, egui::Button::new("Turn off")).clicked() {
-                self.phone = None;
-                self.phone_address = None;
-            }
-        });
     }
 
     /// How to connect the browser extension, and whether it is talking.
@@ -1236,7 +1170,6 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.receive(ctx);
         self.check_browser(ctx);
-        self.serve_phone(ctx);
         self.run_next(ctx);
         if !self.queue.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
@@ -1274,12 +1207,6 @@ impl eframe::App for App {
                         self.toolbar(ui);
                     });
                     ui.add_space(12.0);
-                }
-                if self.view == View::Phone {
-                    glass::card(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        self.phone_setup(ui);
-                    });
                 }
                 if self.view == View::Browser {
                     glass::card(ui, |ui| {

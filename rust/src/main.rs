@@ -6,14 +6,13 @@ mod engine;
 mod glass;
 mod history;
 mod net;
-mod phone;
 mod schedule;
 mod theme;
 mod torrent;
 mod views;
 mod web;
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -125,12 +124,6 @@ struct App {
     custom_at_once: bool,
     /// The same for the speed limit.
     custom_speed: bool,
-    /// The page for phones, while it is turned on.
-    phone: Option<phone::Phone>,
-    /// The address to open on the phone.
-    phone_address: Option<String>,
-    /// Downloads a phone asked for: the only ones it is shown.
-    phone_ids: HashSet<u64>,
     /// The downloader updating itself.
     updating: Option<Receiver<Event>>,
     paused: Vec<Job>,
@@ -213,9 +206,6 @@ impl App {
             at_once: 0,
             custom_at_once: false,
             custom_speed: false,
-            phone: None,
-            phone_address: None,
-            phone_ids: HashSet::new(),
             updating: None,
             paused: Vec::new(),
             start_at: String::new(),
@@ -541,70 +531,6 @@ impl App {
         }
     }
 
-    fn start_phone(&mut self, ctx: &egui::Context) {
-        let wake = ctx.clone();
-        match phone::Phone::start(phone::PORT, move || wake.request_repaint()) {
-            Ok(phone) => {
-                self.phone_address = phone.address();
-                self.phone = Some(phone);
-            }
-            Err(message) => self.warn(&message),
-        }
-    }
-
-    /// Queues what phones have asked for, and tells their page how it is going.
-    fn serve_phone(&mut self, ctx: &egui::Context) {
-        let Some(phone) = &self.phone else { return };
-        for order in phone.orders.try_iter().collect::<Vec<_>>() {
-            self.take_order(ctx, order);
-        }
-        let entries = self.phone_entries();
-        if let Some(phone) = &self.phone {
-            phone.show(entries);
-        }
-    }
-
-    /// A link from a phone, with the usual settings. The PC's browser sign-ins
-    /// are never used for it.
-    fn take_order(&mut self, ctx: &egui::Context, order: phone::Order) {
-        let settings = Settings {
-            folder: PathBuf::from(&self.folder),
-            quality: self.quality,
-            format: if order.audio { Format::Mp3 } else { Format::Mp4 },
-            fps: self.fps,
-            parts: self.parts,
-            extras: self.extras,
-            playlist: false,
-            login: "None".to_string(),
-            cookie_file: PathBuf::new(),
-            clip: None,
-        };
-        let id = self.add_item(order.link.clone(), Status::Queued);
-        self.phone_ids.insert(id);
-        let job = Job { progress: 0.0, id, url: order.link, settings, session: None, not_before: 0 };
-        self.queue.push_back(job);
-        self.run_next(ctx);
-    }
-
-    fn phone_entries(&self) -> Vec<phone::Entry> {
-        self.items
-            .iter()
-            .filter(|item| self.phone_ids.contains(&item.id))
-            .map(|item| {
-                let done = item.status == Status::Completed;
-                let running = self.active.iter().find(|running| running.job.id == item.id);
-                let progress = running.map_or(if done { 1.0 } else { 0.0 }, |running| running.progress);
-                phone::Entry {
-                    id: item.id,
-                    name: item.name(),
-                    status: item.status.label().to_string(),
-                    percent: (progress * 100.0) as u32,
-                    path: item.path.clone().filter(|path| done && path.is_file()),
-                }
-            })
-            .collect()
-    }
-
     /// Queues a file the browser was about to download.
     fn take_download(&mut self, ctx: &egui::Context, session: bridge::Session) {
         let settings = Settings {
@@ -732,11 +658,7 @@ impl App {
             if self.items.iter().any(|other| other.path.as_ref() == Some(&path)) {
                 return;
             }
-            let first = id;
             let id = self.add_item(url, Status::Completed);
-            if self.phone_ids.contains(&first) {
-                self.phone_ids.insert(id);
-            }
             if let Some(extra) = self.item(id) {
                 extra.browser = browser;
                 extra.page = page;
@@ -1345,20 +1267,6 @@ mod tests {
         app.receive(&ctx);
         assert!(app.finished_unseen);
         std::fs::remove_dir_all(&app.tools).unwrap();
-    }
-
-    #[test]
-    fn a_phone_sees_only_what_it_asked_for() {
-        let (ctx, mut app) = (egui::Context::default(), App::new());
-        app.items.clear();
-        app.add_item("https://youtu.be/private".into(), Status::Completed);
-        let _other = occupy(&mut app);
-        app.take_order(&ctx, phone::Order { link: "https://youtu.be/a".into(), audio: true });
-        assert_eq!(app.queue[0].settings.format, Format::Mp3);
-        assert_eq!(app.queue[0].settings.login, "None");
-        let seen = app.phone_entries();
-        assert_eq!(seen.len(), 1);
-        assert!(seen[0].status == "Queued" && seen[0].path.is_none());
     }
 
     #[test]
