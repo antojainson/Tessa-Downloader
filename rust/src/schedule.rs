@@ -2,29 +2,47 @@
 
 use crate::history;
 
-#[repr(C)]
-#[derive(Default)]
-struct SystemTime {
-    year: u16,
-    month: u16,
-    day_of_week: u16,
-    day: u16,
-    hour: u16,
-    minute: u16,
-    second: u16,
-    milliseconds: u16,
-}
+#[cfg(windows)]
+fn clock_now() -> (u32, u32, u32) {
+    #[repr(C)]
+    #[derive(Default)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        milliseconds: u16,
+    }
 
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn GetLocalTime(time: *mut SystemTime);
-}
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetLocalTime(time: *mut SystemTime);
+    }
 
-fn seconds_today() -> u64 {
     let mut time = SystemTime::default();
     // SAFETY: the pointer is to a SYSTEMTIME-shaped struct that lives through the call.
     unsafe { GetLocalTime(&mut time) };
-    u64::from(time.hour) * 3600 + u64::from(time.minute) * 60 + u64::from(time.second)
+    (time.hour.into(), time.minute.into(), time.second.into())
+}
+
+#[cfg(unix)]
+fn clock_now() -> (u32, u32, u32) {
+    let seconds = history::now() as libc::time_t;
+    // SAFETY: both pointers are to values that live through the call.
+    let time = unsafe {
+        let mut time: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&seconds, &mut time);
+        time
+    };
+    (time.tm_hour as u32, time.tm_min as u32, time.tm_sec as u32)
+}
+
+fn seconds_today() -> u64 {
+    let (hour, minute, second) = clock_now();
+    u64::from(hour) * 3600 + u64::from(minute) * 60 + u64::from(second)
 }
 
 /// Reads "23:30" as seconds after midnight.

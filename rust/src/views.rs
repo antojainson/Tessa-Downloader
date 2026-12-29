@@ -1,6 +1,5 @@
 //! The window layout: sidebar, download form, lists and settings.
 
-use std::process::Command;
 use std::time::Duration;
 
 use eframe::egui::{self, Align, Layout, RichText, vec2};
@@ -8,7 +7,7 @@ use eframe::egui::{self, Align, Layout, RichText, vec2};
 use crate::engine::Format;
 use crate::history::{self, Item, Status};
 use crate::schedule;
-use crate::{App, LOGINS, PARTS, centred, engine, glass, parts_label, theme};
+use crate::{platform, App, LOGINS, PARTS, centred, engine, glass, parts_label, theme};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum View {
@@ -365,7 +364,7 @@ impl App {
                 .min_size(vec2(ui.available_width(), 34.0));
             if glass::button(ui, true, button).on_hover_text(DISCORD).clicked() {
                 // Opens in the default browser.
-                let _ = Command::new("explorer").arg(DISCORD).spawn();
+                platform::open(DISCORD);
             }
             ui.add_space(6.0);
             self.sidebar_entry(ui, View::Settings);
@@ -438,7 +437,7 @@ impl App {
         centred(ui, "browser_row", |ui| {
             if glass::button(ui, true, theme::primary("Open extension folder")).clicked() {
                 let folder = self.tools.join("browser-extension");
-                let _ = Command::new("explorer").arg(folder).spawn();
+                platform::open(folder);
             }
             if glass::button(ui, true, egui::Button::new("Copy brave://extensions")).clicked() {
                 ui.ctx().copy_text("brave://extensions".to_string());
@@ -958,12 +957,12 @@ impl App {
             (Action::Pause, _) => self.pause(id),
             (Action::Resume, _) => self.resume(ctx, id),
             (Action::Open, Some(path)) => {
-                let _ = Command::new("explorer").arg(path).spawn();
+                platform::open(path);
             }
             (Action::Source, _) => {
                 if let Some(page) = item.source_page() {
                     // Hands the address to the default browser without a shell.
-                    let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", page]).spawn();
+                    platform::open_page(page);
                 }
             }
             (Action::Delete, _) => self.ask_delete(id),

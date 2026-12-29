@@ -1,7 +1,6 @@
 //! Download logic: input checks, yt-dlp arguments and process handling.
 
 use std::io::{BufRead, BufReader, Read};
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,10 +10,9 @@ use std::time::Duration;
 
 use crate::bridge::Session;
 use crate::net;
+use crate::platform;
 use crate::torrent;
 use crate::web;
-
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Quality {
@@ -283,13 +281,12 @@ fn photo_addresses(printed: &str) -> Option<Vec<&str>> {
 
 /// Reads the pixel size of a picture on a server, as "1080×1920".
 fn picture_size(tools: &Path, url: &str) -> Option<String> {
-    let output = Command::new(tools.join("ffprobe.exe"))
+    let output = platform::quiet(&mut Command::new(platform::tool(tools, "ffprobe")))
         // Web protocols only, whatever the server sends back.
         .args(["-v", "error", "-protocol_whitelist", "http,https,tcp,tls"])
         .args(["-rw_timeout", "15000000", "-select_streams", "v:0"])
         .args(["-show_entries", "stream=width,height", "-of", "csv=s=x:p=0"])
         .arg(url)
-        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
     let printed = String::from_utf8_lossy(&output.stdout);
@@ -311,11 +308,11 @@ pub fn picture_sizes(tools: &Path, url: &str, browser: Option<&str>) -> Option<V
     if !url.contains("instagram.com/p/") {
         return None;
     }
-    let mut command = Command::new(tools.join("yt-dlp.exe"));
+    let mut command = Command::new(platform::tool(tools, "yt-dlp"));
     command
         .args(["--ignore-config", "--color", "never", "--ignore-no-formats-error", "--simulate"])
-        .args(["--socket-timeout", "15", "--print", "ID=%(format_id)s %(thumbnail)s"])
-        .creation_flags(CREATE_NO_WINDOW);
+        .args(["--socket-timeout", "15", "--print", "ID=%(format_id)s %(thumbnail)s"]);
+    platform::quiet(&mut command);
     if let Some(browser) = browser {
         command.args(["--cookies-from-browser", browser]);
     }
@@ -361,12 +358,6 @@ pub fn parse_clip(start: &str, end: &str) -> Result<Option<Clip>, String> {
 fn clip_label(seconds: f64) -> String {
     let total = seconds as u64;
     format!("{}.{:02}.{:02}", total / 3600, total / 60 % 60, total % 60)
-}
-
-fn has_program(name: &str) -> bool {
-    let file = format!("{name}.exe");
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(&file).is_file()))
 }
 
 fn login_args(settings: &Settings) -> Vec<String> {
@@ -513,9 +504,9 @@ pub fn build_args(tools: &Path, settings: &Settings, url: &str) -> Vec<String> {
     ]);
     // Report each finished file. "--print" would otherwise silence the log.
     add(&["--no-quiet", "--no-simulate", "--print", "after_move:FILE|%(filepath)s"]);
-    add(&["--ffmpeg-location", &tools.join("ffmpeg.exe").to_string_lossy()]);
+    add(&["--ffmpeg-location", &platform::tool(tools, "ffmpeg").to_string_lossy()]);
     // YouTube needs a JavaScript runtime. Deno is on by default; Node is not.
-    if has_program("node") {
+    if platform::installed("node").is_some() {
         add(&["--js-runtimes", "node"]);
     }
     add(&[if settings.playlist { "--yes-playlist" } else { "--no-playlist" }]);
@@ -579,8 +570,9 @@ pub fn build_args(tools: &Path, settings: &Settings, url: &str) -> Vec<String> {
     name.push_str(".%(ext)s");
     add(&["-P", &settings.folder.to_string_lossy(), "-o", &name]);
 
-    if settings.parts > 1 {
-        let aria2 = tools.join("aria2c.exe");
+    let aria2 = platform::tool(tools, "aria2c");
+    // Without aria2 the file arrives in one piece.
+    if settings.parts > 1 && (cfg!(windows) || aria2.is_file()) {
         // Whole files are split by aria2; streamed pieces are fetched side by side.
         args.extend([
             "--downloader".to_string(),
@@ -612,14 +604,6 @@ fn forward_lines(stream: impl Read + Send + 'static, lines: Sender<String>) -> t
     })
 }
 
-/// Stops yt-dlp together with the FFmpeg processes it started.
-fn kill_tree(pid: u32) {
-    let _ = Command::new("taskkill")
-        .args(["/T", "/F", "/PID", &pid.to_string()])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output();
-}
-
 #[derive(Default)]
 struct Outcome {
     success: bool,
@@ -645,7 +629,7 @@ fn run_tool(
     cancel: &AtomicBool,
     emit: &dyn Fn(Event),
 ) -> Result<Outcome, String> {
-    run_program(tools, "yt-dlp.exe", args, cancel, emit)
+    run_program(tools, "yt-dlp", args, cancel, emit)
 }
 
 fn run_program(
@@ -655,12 +639,14 @@ fn run_program(
     cancel: &AtomicBool,
     emit: &dyn Fn(Event),
 ) -> Result<Outcome, String> {
-    let mut child = Command::new(tools.join(program))
+    let mut command = Command::new(platform::tool(tools, program));
+    command
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
+        .stderr(Stdio::piped());
+    platform::quiet(&mut command);
+    let mut child = command
         .spawn()
         .map_err(|e| format!("Could not start {program}: {e}"))?;
 
@@ -672,7 +658,7 @@ fn run_program(
     let mut killed = false;
     loop {
         if cancel.load(Ordering::Relaxed) && !killed {
-            kill_tree(child.id());
+            platform::kill_tree(child.id());
             killed = true;
         }
         match lines.recv_timeout(Duration::from_millis(100)) {
@@ -752,13 +738,12 @@ fn limit_to_30fps(
     cancel: &AtomicBool,
     emit: &dyn Fn(Event),
 ) -> Result<(), String> {
-    let probe = Command::new(tools.join("ffprobe.exe"))
+    let probe = platform::quiet(&mut Command::new(platform::tool(tools, "ffprobe")))
         .args(["-v", "error", "-select_streams", "v:0"])
         .args(["-show_entries", "stream=avg_frame_rate", "-of", "csv=p=0"])
         .arg(path)
-        .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map_err(|e| format!("Could not start ffprobe.exe: {e}"))?;
+        .map_err(|e| format!("Could not start ffprobe: {e}"))?;
     if frame_rate(&String::from_utf8_lossy(&probe.stdout)) <= 30.5 {
         return Ok(());
     }
@@ -767,7 +752,7 @@ fn limit_to_30fps(
     emit(Event::Progress(0.0, "Converting to 30 fps...".into()));
     let extension = path.extension().unwrap_or_default().to_string_lossy();
     let temp = path.with_extension(format!("converting.{extension}"));
-    let mut command = Command::new(tools.join("ffmpeg.exe"));
+    let mut command = Command::new(platform::tool(tools, "ffmpeg"));
     command
         .args(["-v", "quiet", "-y", "-i"])
         .arg(path)
@@ -777,12 +762,12 @@ fn limit_to_30fps(
         "avi" => command.args(["-q:v", "3"]),
         _ => command.args(["-c:v", "libx264", "-crf", "18"]),
     };
-    let mut child = command
+    command
         .arg(&temp)
-        .stdin(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null());
+    let mut child = platform::quiet(&mut command)
         .spawn()
-        .map_err(|e| format!("Could not start ffmpeg.exe: {e}"))?;
+        .map_err(|e| format!("Could not start ffmpeg: {e}"))?;
     let status = loop {
         if cancel.load(Ordering::Relaxed) {
             let _ = child.kill();
@@ -890,7 +875,7 @@ fn download_ftp(
     }
     args.extend(["--".to_string(), url.to_string()]);
 
-    let mut outcome = run_program(tools, "aria2c.exe", &args, cancel, emit)?;
+    let mut outcome = run_program(tools, "aria2c", &args, cancel, emit)?;
     for path in outcome.video_paths.drain(..).filter(|path| path.is_file()) {
         emit(Event::File(path));
     }
@@ -1486,7 +1471,7 @@ mod tests {
             download(&tools, &urls, &settings, &AtomicBool::new(false), &|event| match event {
                 Event::Done(result) => println!("{}: {result}", fps.label()),
                 Event::File(path) => {
-                    let out = Command::new(tools.join("ffprobe.exe"))
+                    let out = Command::new(platform::tool(&tools, "ffprobe"))
                         .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
                         .args(["stream=avg_frame_rate,height:format=duration", "-of", "csv=p=0"])
                         .arg(&path)

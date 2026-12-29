@@ -2,7 +2,6 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Read};
-use std::os::windows::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
@@ -458,7 +457,10 @@ struct State {
 
 fn write_at(file: &File, mut data: &[u8], mut at: u64) -> std::io::Result<()> {
     while !data.is_empty() {
-        let written = file.seek_write(data, at)?;
+        #[cfg(windows)]
+        let written = std::os::windows::fs::FileExt::seek_write(file, data, at)?;
+        #[cfg(unix)]
+        let written = std::os::unix::fs::FileExt::write_at(file, data, at)?;
         if written == 0 {
             return Err(ErrorKind::WriteZero.into());
         }

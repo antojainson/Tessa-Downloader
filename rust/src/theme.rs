@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use eframe::egui::{self, Color32, CornerRadius, Stroke};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use raw_window_handle::HasWindowHandle;
 
 pub struct Palette {
     pub name: &'static str,
@@ -101,10 +101,15 @@ pub fn apply(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert("inter".into(), egui::FontData::from_static(INTER).into());
     let mut order = vec!["inter".to_string()];
-    // Segoe UI, which ships with Windows, fills in the letters Inter lacks.
-    if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
-        fonts.font_data.insert("segoe".into(), egui::FontData::from_owned(bytes).into());
-        order.push("segoe".into());
+    // A font that ships with the system fills in the letters Inter lacks.
+    let fallbacks = [
+        r"C:\Windows\Fonts\segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ];
+    if let Some(bytes) = fallbacks.into_iter().find_map(|path| std::fs::read(path).ok()) {
+        fonts.font_data.insert("system".into(), egui::FontData::from_owned(bytes).into());
+        order.push("system".into());
     }
     if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
         family.splice(0..0, order);
@@ -190,6 +195,7 @@ pub fn background(painter: &egui::Painter, rect: egui::Rect) {
     painter.vline(side.right(), side.y_range(), Stroke::new(1.0, border()));
 }
 
+#[cfg(windows)]
 #[link(name = "dwmapi")]
 unsafe extern "system" {
     fn DwmSetWindowAttribute(
@@ -200,10 +206,15 @@ unsafe extern "system" {
     ) -> i32;
 }
 
+/// Other systems draw the window their own way.
+#[cfg(not(windows))]
+pub fn title_bar(_window: &impl HasWindowHandle) {}
+
 /// Rounds the window's corners and colours its edge. Windows 10 ignores this.
+#[cfg(windows)]
 pub fn title_bar(window: &impl HasWindowHandle) {
     let Ok(handle) = window.window_handle() else { return };
-    let RawWindowHandle::Win32(handle) = handle.as_raw() else { return };
+    let raw_window_handle::RawWindowHandle::Win32(handle) = handle.as_raw() else { return };
     // Windows stores colours as 0x00BBGGRR.
     let edge = palette().fade[0].1;
     for (attribute, value) in [

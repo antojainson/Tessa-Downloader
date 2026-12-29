@@ -6,6 +6,7 @@ mod engine;
 mod glass;
 mod history;
 mod net;
+mod platform;
 mod schedule;
 mod theme;
 mod torrent;
@@ -192,15 +193,15 @@ struct App {
 
 impl App {
     fn new() -> Self {
-        // yt-dlp.exe and ffmpeg.exe sit next to this program.
+        // yt-dlp and FFmpeg sit next to this program.
         let tools = std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(PathBuf::from))
             .unwrap_or_default();
-        let folder = std::env::var_os("USERPROFILE")
+        let folder = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
             .map(|home| PathBuf::from(home).join("Downloads"))
             .unwrap_or_default();
-        let items = history::load(&tools.join("history.tsv"));
+        let items = history::load(&platform::saved(&tools, "history.tsv"));
         let mut app = Self {
             active: Vec::new(),
             at_once: 0,
@@ -332,7 +333,7 @@ impl App {
     }
 
     fn load_preferences(&mut self) {
-        if let Ok(text) = std::fs::read_to_string(self.tools.join("settings.txt")) {
+        if let Ok(text) = std::fs::read_to_string(platform::saved(&self.tools, "settings.txt")) {
             self.apply_preferences(&text);
         }
         self.saved_preferences = self.preferences();
@@ -343,7 +344,7 @@ impl App {
         if current == self.saved_preferences {
             return;
         }
-        if let Err(error) = std::fs::write(self.tools.join("settings.txt"), &current) {
+        if let Err(error) = std::fs::write(platform::saved(&self.tools, "settings.txt"), &current) {
             self.warn(&format!("Could not save the settings:\n{error}"));
         }
         // Remembered even after an error, so it is not retried every frame.
@@ -353,7 +354,7 @@ impl App {
     /// The "Save settings" button. Changes are also saved on their own.
     fn save_settings_now(&mut self) {
         let current = self.preferences();
-        match std::fs::write(self.tools.join("settings.txt"), &current) {
+        match std::fs::write(platform::saved(&self.tools, "settings.txt"), &current) {
             Ok(()) => {
                 self.saved_preferences = current.clone();
                 self.confirmed_preferences = current;
@@ -709,7 +710,7 @@ impl App {
     }
 
     fn save(&mut self) {
-        if let Err(error) = history::save(&self.tools.join("history.tsv"), &self.items) {
+        if let Err(error) = history::save(&platform::saved(&self.tools, "history.tsv"), &self.items) {
             self.warn(&format!("Could not save the download list:\n{error}"));
         }
     }

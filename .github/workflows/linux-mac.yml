@@ -1,0 +1,145 @@
+# Builds and tests the Linux and Mac downloads, and adds them to the latest
+# release if it does not have them yet. A file already there is never replaced.
+name: Linux and Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ["rust/**", ".github/workflows/linux-mac.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  YTDLP: https://github.com/yt-dlp/yt-dlp/releases/latest/download
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev xvfb libgl1-mesa-dri mesa-vulkan-drivers libxkbcommon-x11-0 ffmpeg
+      - name: Test
+        run: |
+          rustup update stable
+          cargo test --release > test.log 2>&1 || { grep -E -A6 "^error|panicked|FAILED" test.log | head -40 | sed 's/^/::error::/'; exit 1; }
+          cargo build --release > build.log 2>&1 || { grep -E -A6 "^error" build.log | head -40 | sed 's/^/::error::/'; exit 1; }
+      - name: Check that the app stays open
+        run: |
+          status=0
+          xvfb-run -a timeout 15 target/release/video-downloader > run.log 2>&1 || status=$?
+          if [ "$status" != 124 ]; then tail -20 run.log | sed 's/^/::error::/'; exit 1; fi
+      - name: Pack
+        run: |
+          out="$RUNNER_TEMP/Tessa-Downloader"
+          mkdir -p "$out/browser-extension"
+          cp target/release/video-downloader "$out/Tessa Downloader"
+          cp extension/* "$out/browser-extension/"
+          cp ../LICENSE "$out/LICENSE.txt"
+          curl -fsSL "$YTDLP/yt-dlp_linux" -o "$out/yt-dlp"
+          curl -fsSL "$YTDLP/SHA2-256SUMS" -o "$RUNNER_TEMP/sums"
+          echo "$(awk '$2=="yt-dlp_linux"{print $1}' "$RUNNER_TEMP/sums")  $out/yt-dlp" | sha256sum -c -
+          builds=https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest
+          name=ffmpeg-master-latest-linux64-gpl.tar.xz
+          curl -fsSL "$builds/$name" -o "$RUNNER_TEMP/$name"
+          curl -fsSL "$builds/checksums.sha256" -o "$RUNNER_TEMP/ffsums"
+          (cd "$RUNNER_TEMP" && grep " $name\$" ffsums | sha256sum -c -)
+          tar -xJf "$RUNNER_TEMP/$name" -C "$out" --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+          chmod +x "$out/Tessa Downloader" "$out/yt-dlp"
+          "$out/yt-dlp" --version
+          "$out/ffmpeg" -version | head -1
+          tar -czf "$RUNNER_TEMP/Tessa-Downloader-linux.tar.gz" -C "$RUNNER_TEMP" Tessa-Downloader
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: ${{ runner.temp }}/Tessa-Downloader-linux.tar.gz
+      - name: Add to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName -q .tagName)
+          if ! gh release view "$tag" --json assets -q '.assets[].name' | grep -qx Tessa-Downloader-linux.tar.gz; then
+            gh release upload "$tag" "$RUNNER_TEMP/Tessa-Downloader-linux.tar.gz"
+          fi
+
+  mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          rustup update stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo test --release > test.log 2>&1 || { grep -E -A6 "^error|panicked|FAILED" test.log | head -40 | sed 's/^/::error::/'; exit 1; }
+      - name: Build for Apple and Intel chips
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --target "$target" > build.log 2>&1 || { grep -E -A6 "^error" build.log | head -40 | sed 's/^/::error::/'; exit 1; }
+          done
+      - name: Pack
+        run: |
+          app="$RUNNER_TEMP/Tessa Downloader.app"
+          bin="$app/Contents/MacOS"
+          res="$app/Contents/Resources"
+          mkdir -p "$bin" "$res/browser-extension"
+          lipo -create -output "$bin/Tessa Downloader" target/{aarch64,x86_64}-apple-darwin/release/video-downloader
+          cp extension/* "$res/browser-extension/"
+          ln -s ../Resources/browser-extension "$bin/browser-extension"
+          cp ../LICENSE "$res/LICENSE.txt"
+          curl -fsSL "$YTDLP/yt-dlp_macos" -o "$bin/yt-dlp"
+          curl -fsSL "$YTDLP/SHA2-256SUMS" -o "$RUNNER_TEMP/sums"
+          echo "$(awk '$2=="yt-dlp_macos"{print $1}' "$RUNNER_TEMP/sums")  $bin/yt-dlp" | shasum -a 256 -c -
+          chmod +x "$bin/yt-dlp"
+          icons="$RUNNER_TEMP/icon.iconset"
+          mkdir "$icons"
+          for size in 16 32 128 256; do
+            sips -z $size $size assets/logo.png --out "$icons/icon_${size}x${size}.png" > /dev/null
+          done
+          iconutil -c icns "$icons" -o "$res/icon.icns"
+          cat > "$app/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Tessa Downloader</string>
+            <key>CFBundleExecutable</key><string>Tessa Downloader</string>
+            <key>CFBundleIdentifier</key><string>app.tessa.downloader</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleIconFile</key><string>icon</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          codesign --force --sign - "$app"
+          codesign --verify "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Tessa-Downloader-mac.zip"
+      - name: Check that the app stays open
+        run: |
+          "$RUNNER_TEMP/Tessa Downloader.app/Contents/MacOS/Tessa Downloader" > run.log 2>&1 &
+          pid=$!
+          sleep 15
+          if ! kill -0 $pid; then tail -20 run.log | sed 's/^/::error::/'; exit 1; fi
+          kill $pid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: ${{ runner.temp }}/Tessa-Downloader-mac.zip
+      - name: Add to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName -q .tagName)
+          if ! gh release view "$tag" --json assets -q '.assets[].name' | grep -qx Tessa-Downloader-mac.zip; then
+            gh release upload "$tag" "$RUNNER_TEMP/Tessa-Downloader-mac.zip"
+          fi
