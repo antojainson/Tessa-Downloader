@@ -18,6 +18,14 @@
   <a href="https://discord.gg/uv6tG258Vv"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord server" height="40"></a>
 </p>
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/windows.png" alt="Tessa Downloader on Windows" width="640">
+  &nbsp;
+  <img src="docs/android.png" alt="Tessa Downloader on Android" width="220">
+</p>
+
 ## Features of the computer app
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
