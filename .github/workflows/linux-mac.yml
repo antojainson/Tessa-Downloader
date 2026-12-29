@@ -71,7 +71,7 @@ jobs:
           fi
 
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: rust
