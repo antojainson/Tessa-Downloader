@@ -26,7 +26,7 @@
   <img src="docs/android.png" alt="Tessa Downloader on Android" width="220">
 </p>
 
-## Features of the computer app
+## Features on Windows, Linux and Mac
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
 - **Choose the quality**, frame rate, or just a clip of a video
@@ -46,8 +46,6 @@ DRM-protected services such as Netflix and Spotify are not supported.
 3. Open **Tessa Downloader** from the Start menu.
 
 No administrator password is needed.
-
-Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
 
 ## Install on Linux
 
@@ -78,13 +76,15 @@ The Linux and Mac versions are new. They pass the automated tests but have not b
 
 For torrents, open the **Torrents** page and paste a magnet link or select a `.torrent` file.
 
+Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Update downloader**.
+
 ## Browser extension
 
 For Brave, Chrome and Edge:
 
 1. Open `brave://extensions`, `chrome://extensions` or `edge://extensions`.
 2. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `browser-extension` folder.
+3. Click **Load unpacked** and choose the extension folder. To find it, open the **Browser** page in Tessa and click **Open extension folder**.
 
 With the app open, right-click a link, video or page and choose **Download with Tessa Downloader**. The extension also sends your browser's downloads to the app. To stop that, right-click the extension's button and untick **Send my downloads to Tessa**.
 
@@ -101,20 +101,22 @@ A separate app for Android 10 or newer. It works on its own, without the PC.
 
 Files are saved in `Download/Tessa`. If a site stops working, tap **Update downloader**.
 
-The Android app downloads videos and audio. Torrents and photo posts are only in the Windows app. There is no iPhone app.
+The Android app downloads videos and audio. Torrents and photo posts are only in the Windows, Linux and Mac apps. There is no iPhone app.
 
 ## Build from source
 
-You need [Rust](https://rustup.rs) with the MSVC toolchain.
+You need [Rust](https://rustup.rs).
+
+**Windows** (MSVC toolchain). This downloads yt-dlp, FFmpeg and aria2 and puts the finished app in `rust/dist/`:
 
 ```
 cd rust
 cargo run --release --example package
 ```
 
-This downloads yt-dlp, FFmpeg and aria2 and puts the finished app in `rust/dist/`.
+**Linux and Mac.** Install yt-dlp, FFmpeg and aria2 on your system, then run `cargo run --release` in the `rust` folder. The exact steps that make the release files are in [linux-mac.yml](.github/workflows/linux-mac.yml).
 
-For Android you need JDK 17 or newer and the Android SDK. In the `android` folder, run `gradle assembleDebug`.
+**Android.** You need JDK 17 or newer and the Android SDK. In the `android` folder, run `gradle assembleDebug`.
 
 ## Built with
 
