@@ -2,52 +2,68 @@ package app.tessa.downloader
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
+import android.provider.DocumentsContract
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
-import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import com.yausername.youtubedl_android.YoutubeDL
+import java.io.File
+import java.util.Calendar
 import kotlin.concurrent.thread
 
+private const val DISCORD = "https://discord.gg/uv6tG258Vv"
+private const val PICK_FOLDER = 1
+private const val PICK_TORRENT = 2
+private const val PICK_COOKIES = 3
+
 class MainActivity : Activity() {
-    private val heights = listOf("Best quality" to 0, "1080p" to 1080, "720p" to 720, "480p" to 480, "360p" to 360)
-    private val green = Color.parseColor("#7EBA3A")
-    private val muted = Color.parseColor("#9A9DAC")
+    private lateinit var look: Look
+    private lateinit var page: LinearLayout
+    private lateinit var scroll: ScrollView
     private val handler = Handler(Looper.getMainLooper())
+    private val tabs = mutableListOf<Pair<Look.Icon, TextView>>()
+    private var tab = 0
+    private lateinit var settings: Settings
+
+    // The Download and Torrents pages.
+    private var link = ""
+    private var torrentLink = ""
+    private var startAt = ""
+    private var advancedOpen = false
+    private var linkBox: EditText? = null
+    private var options: LinearLayout? = null
+    private var picture: String? = null
+    private val check = Runnable { checkPicture() }
+
+    // The Downloads page.
+    private var search = ""
+    private var list: LinearLayout? = null
     private val rows = HashMap<Int, Row>()
 
-    private lateinit var link: EditText
-    private lateinit var audio: RadioButton
-    private lateinit var quality: Spinner
-    private lateinit var list: LinearLayout
-
-    /** The views of one download. */
-    private class Row(val box: LinearLayout, val name: TextView, val bar: ProgressBar, val status: TextView, val action: Button)
+    private class Row(
+        val box: LinearLayout, val name: TextView, val status: TextView, val bar: ProgressBar,
+        val size: TextView, val speed: TextView, val action: TextView,
+    )
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -58,7 +74,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        look = Look(this)
+        settings = Settings.load(this)
+        Downloads.load(this)
         setContentView(screen())
+        open(0)
         take(intent)
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -88,200 +108,59 @@ class MainActivity : Activity() {
     private fun take(intent: Intent) {
         if (intent.action != Intent.ACTION_SEND) return
         val shared = Downloads.linkIn(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()) ?: return
-        link.setText(shared)
-    }
-
-    private fun start() {
-        val address = Downloads.linkIn(link.text.toString())
-        if (address == null) {
-            say("Paste a link that starts with http")
-            return
-        }
-        val item = Downloads.add(address, audio.isChecked, heights[quality.selectedItemPosition].second)
-        startForegroundService(Intent(this, DownloadService::class.java).putExtra(DownloadService.ID, item.id))
-        link.setText("")
-        show()
-    }
-
-    private fun paste() {
-        val clip = getSystemService(ClipboardManager::class.java).primaryClip
-        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        val found = Downloads.linkIn(text)
-        if (found == null) say("There is no link to paste") else link.setText(found)
-    }
-
-    /** Sites change often, and a newer yt-dlp keeps up with them. */
-    private fun update(button: Button) {
-        button.isEnabled = false
-        button.text = "Updating…"
-        thread {
-            val message = runCatching {
-                Downloads.prepare(this)
-                YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
-            }.fold(
-                { if (it == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE) "Already up to date" else "Downloader updated" },
-                { "Update failed. Check your internet connection." },
-            )
-            runOnUiThread {
-                button.isEnabled = true
-                button.text = "Update downloader"
-                say(message)
-            }
+        if (Engine.isTorrent(shared)) {
+            torrentLink = shared
+            open(1)
+        } else {
+            open(0)
+            linkBox?.setText(shared)
         }
     }
 
-    private fun open(item: Item) {
-        val saved = item.saved ?: return
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(saved, contentResolver.getType(saved))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        runCatching { startActivity(view) }.onFailure { say("No app can open this file") }
-    }
-
-    private fun act(item: Item) {
-        when {
-            item.state == State.DONE -> open(item)
-            !item.done -> {
-                item.state = State.CANCELLED
-                thread { YoutubeDL.getInstance().destroyProcessById(item.process) }
-            }
-            else -> {
-                link.setText(item.link)
-                Downloads.items.remove(item)
-            }
-        }
-        show()
-    }
-
-    private fun show() {
-        val items = Downloads.items.toList()
-        for (id in rows.keys - items.map { it.id }.toSet()) list.removeView(rows.remove(id)?.box)
-        for (item in items.sortedBy { it.id }) {
-            val row = rows.getOrPut(item.id) { row(item).also { list.addView(it.box, 0, wide(top = 10)) } }
-            row.name.text = item.name
-            row.bar.progress = item.percent
-            row.bar.visibility = if (item.done) View.GONE else View.VISIBLE
-            row.status.text = when (item.state) {
-                State.ACTIVE -> "Downloading ${item.percent}%"
-                State.FAILED -> "Failed: ${item.note}"
-                else -> item.state.label
-            }
-            row.action.text = when {
-                item.state == State.DONE -> "Open"
-                !item.done -> "Cancel"
-                else -> "Try again"
-            }
-        }
-    }
-
-    // ---- The screen ----
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
-    private fun wide(top: Int = 0) =
-        LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
-
-    private fun panel() = GradientDrawable().apply {
-        setColor(Color.parseColor("#1D1F2A"))
-        cornerRadius = dp(14).toFloat()
-    }
-
-    private fun text(words: String, size: Float, colour: Int = Color.WHITE) = TextView(this).apply {
-        text = words
-        textSize = size
-        setTextColor(colour)
-    }
-
-    private fun button(words: String, press: (Button) -> Unit) = Button(this).apply {
-        text = words
-        isAllCaps = false
-        setOnClickListener { press(this) }
-    }
-
-    private fun row(item: Item): Row {
-        val name = text("", 15f).apply {
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressTintList = ColorStateList.valueOf(green)
-        }
-        val status = text("", 13f, muted)
-        val action = button("") { act(item) }
-        val bottom = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(status, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(action)
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = panel()
-            setPadding(dp(14), dp(12), dp(14), dp(8))
-            addView(name)
-            addView(bar, wide(top = 6))
-            addView(bottom)
-        }
-        return Row(box, name, bar, status, action)
-    }
+    // ---- The frame: logo at the top, tabs at the bottom ----
 
     private fun screen(): View {
-        link = EditText(this).apply {
-            hint = "Paste your link here"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(muted)
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(look.dp(14), look.dp(6), look.dp(14), look.dp(20))
         }
-        val video = RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "Video (MP4)"
-        }
-        audio = RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "Audio (MP3)"
-        }
-        quality = Spinner(this).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, heights.map { it.first })
-        }
-        val kind = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            addView(video)
-            addView(audio)
-            check(video.id)
-            setOnCheckedChangeListener { _, _ -> quality.visibility = if (audio.isChecked) View.GONE else View.VISIBLE }
-        }
-        val download = button("Download") { start() }.apply {
-            textSize = 17f
-            backgroundTintList = ColorStateList.valueOf(green)
-            setTextColor(Color.parseColor("#10140A"))
-        }
-        val title = LinearLayout(this).apply {
+        scroll = ScrollView(this).apply { addView(page, MATCH_PARENT, WRAP_CONTENT) }
+        val top = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(44), dp(44)))
-            addView(text("Tessa Downloader", 22f).apply { setPadding(dp(12), 0, 0, 0) })
+            setPadding(look.dp(16), look.dp(12), look.dp(14), look.dp(10))
+            addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, look.dp(34), look.dp(34))
+            addView(look.heading("Tessa Downloader").apply { setPadding(look.dp(10), 0, 0, 0) }, look.share())
+            val discord = look.button("Discord", primary = true) { browse(DISCORD) }
+            val mark = getDrawable(R.drawable.discord)!!.apply { setBounds(0, 0, look.dp(18), look.dp(18)) }
+            discord.setCompoundDrawables(mark, null, null, null)
+            discord.compoundDrawablePadding = look.dp(6)
+            discord.minHeight = look.dp(36)
+            addView(discord)
         }
-        val form = LinearLayout(this).apply {
+        val bottom = LinearLayout(this).apply {
+            background = look.side()
+            setPadding(look.dp(6), look.dp(6), look.dp(6), look.dp(6))
+        }
+        listOf("Download", "Torrents", "Downloads", "Settings").forEachIndexed { index, name ->
+            val icon = Look.Icon(this, index)
+            val words = look.label(name, 11f).apply { gravity = Gravity.CENTER }
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, look.dp(6), 0, look.dp(4))
+                addView(icon, MATCH_PARENT, look.dp(22))
+                addView(words)
+                setOnClickListener { open(index) }
+            }
+            tabs.add(icon to words)
+            bottom.addView(item, look.share())
+        }
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = panel()
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            addView(link, wide())
-            addView(button("Paste") { paste() }, wide())
-            addView(kind, wide(top = 6))
-            addView(quality, wide(top = 6))
-            addView(download, wide(top = 10))
-        }
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            addView(title)
-            addView(form, wide(top = 16))
-            addView(list, wide(top = 6))
-            addView(button("Update downloader") { update(it) }, wide(top = 16))
-        }
-        return ScrollView(this).apply {
-            addView(page, MATCH_PARENT, WRAP_CONTENT)
+            background = look.background()
+            addView(top)
+            addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(bottom)
             // Keeps clear of the status bar, navigation bar and keyboard.
             setOnApplyWindowInsetsListener { view, insets ->
                 if (Build.VERSION.SDK_INT >= 30) {
@@ -292,6 +171,515 @@ class MainActivity : Activity() {
             }
             fitsSystemWindows = Build.VERSION.SDK_INT < 30
         }
+    }
+
+    private fun open(index: Int) {
+        tab = index
+        page.removeAllViews()
+        rows.clear()
+        list = null
+        linkBox = null
+        options = null
+        when (index) {
+            0 -> downloadPage()
+            1 -> torrentPage()
+            2 -> downloadsPage()
+            else -> settingsPage()
+        }
+        tabs.forEachIndexed { i, (icon, words) ->
+            val colour = if (i == index) look.highlight else look.muted
+            icon.colour = colour
+            words.setTextColor(if (i == index) look.text else look.muted)
+            (icon.parent as View).setBackgroundColor(if (i == index) look.white(26) else 0)
+        }
+        scroll.scrollTo(0, 0)
+        show()
+    }
+
+    // ---- Link to download ----
+
+    private fun pasted(into: (String) -> Unit) {
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip
+        val words = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        val found = Downloads.linkIn(words)
+        if (found == null) say("There is no link to paste") else into(found)
+    }
+
+    private fun linkCard(title: String, value: String, change: (String) -> Unit): Pair<LinearLayout, EditText> {
+        val card = look.card()
+        card.addView(look.title(title), look.wide())
+        val box = look.input("", value, change)
+        card.addView(box, look.wide(top = 12))
+        return card to box
+    }
+
+    private fun downloadPage() {
+        val (card, box) = linkCard("PASTE YOUR LINK HERE", link) { text ->
+            if (text == link) return@linkCard
+            link = text.trim()
+            picture = null
+            handler.removeCallbacks(check)
+            handler.postDelayed(check, 600)
+            showOptions()
+        }
+        linkBox = box
+        card.addView(LinearLayout(this).apply {
+            addView(look.button("Paste") { pasted { box.setText(it) } }, look.share())
+            addView(look.button("Clear") { box.setText("") }, look.share(left = 8))
+        }, look.wide(top = 8))
+        card.addView(look.button("Download", primary = true) { startLink(link) }, look.wide(top = 12))
+        page.addView(card, look.wide())
+        options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(options, look.wide(top = 12))
+        showOptions()
+    }
+
+    /** A picture has a size to show in place of a format and quality. */
+    private fun checkPicture() {
+        val asked = link
+        thread {
+            val size = Engine.pictureSize(asked)
+            runOnUiThread {
+                if (asked == link && size != null) {
+                    picture = size
+                    showOptions()
+                }
+            }
+        }
+    }
+
+    /** The choices for the link in the box, shown once there is one. */
+    private fun showOptions() {
+        val holder = options ?: return
+        holder.removeAllViews()
+        if (Downloads.linkIn(link) == null) return
+        val card = look.card()
+        val size = picture
+        if (size != null) {
+            card.addView(look.row("Picture", look.label(size)))
+        } else {
+            card.addView(look.row("Format", look.choice(Options.FORMATS, settings.format, Options::formatLabel) {
+                settings.format = it
+                settings.save(this)
+                showOptions()
+            }))
+            card.addView(qualityRow())
+            card.addView(look.tick("Download everything: whole playlist, or all pictures on a page", settings.playlist) {
+                settings.playlist = it
+            }, look.wide(top = 8))
+            card.addView(look.row("Clip", LinearLayout(this).apply {
+                addView(look.input("Start", settings.clipStart) { settings.clipStart = it }, look.share())
+                addView(look.input("End", settings.clipEnd) { settings.clipEnd = it }, look.share(left = 8))
+            }))
+            card.addView(look.label("e.g. 1:30 (empty = full video)", 12f, look.muted), look.wide(top = 4))
+        }
+        card.addView(loginRow())
+        card.addView(startRow())
+        if (Engine.isFile(link)) advanced(card, split = true)
+        holder.addView(card, look.wide())
+    }
+
+    private fun qualityRow(): View = if (Options.isAudio(settings.format)) {
+        look.row("Audio quality", look.choice(Options.AUDIO_RATES, settings.audioKbps, { "$it kbps" }) {
+            settings.audioKbps = it
+            settings.save(this)
+        })
+    } else {
+        val now = settings.height to settings.fps
+        look.row("Quality", look.choice(Options.QUALITIES, now, { Options.qualityLabel(it.first, it.second) }) {
+            settings.height = it.first
+            settings.fps = it.second
+            settings.save(this)
+        })
+    }
+
+    private fun startRow() = look.row("Start at", look.input("hh:mm", startAt) { startAt = it })
+
+    private fun loginRow(): View = look.row("Login", look.choice(Options.LOGINS, settings.login, { it }) {
+        settings.login = it
+        settings.save(this)
+        if (it != "None" && !File(filesDir, "cookies.txt").isFile) pick(PICK_COOKIES)
+    })
+
+    private fun splitRow() = look.row("Split", look.choice(Options.PARTS, settings.parts, Options::partsLabel) {
+        settings.parts = it
+        settings.save(this)
+    })
+
+    private fun speedRow(name: String) = look.row(
+        name, look.number(Options.SPEEDS, settings.speed, Options.MOST_SPEED, "KB/s", Options::speedLabel) {
+            settings.speed = it
+            settings.save(this)
+        })
+
+    private fun atOnceRow() = look.row(
+        "At a time", look.number(Options.AT_ONCE, settings.atOnce, Options.MOST_AT_ONCE, "files", Options::atOnceLabel) {
+            settings.atOnce = it
+            settings.save(this)
+            if (Downloads.items.any { item -> item.state == State.QUEUED }) Downloads.wake(this)
+        })
+
+    /** A bar which opens and closes the advanced settings. */
+    private fun advanced(card: LinearLayout, split: Boolean) {
+        val inside = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (advancedOpen) View.VISIBLE else View.GONE
+            if (split) addView(splitRow())
+            addView(speedRow("Download speed"))
+        }
+        val bar = look.button(if (advancedOpen) "▼  Advanced" else "►  Advanced", primary = true) {}
+        bar.setOnClickListener {
+            advancedOpen = !advancedOpen
+            inside.visibility = if (advancedOpen) View.VISIBLE else View.GONE
+            bar.text = if (advancedOpen) "▼  Advanced" else "►  Advanced"
+        }
+        card.addView(bar, look.wide(top = 12))
+        card.addView(inside, look.wide())
+    }
+
+    /** Milliseconds at which "hh:mm" next comes round, or 0 for now. */
+    private fun startTime(): Long {
+        if (startAt.isBlank()) return 0
+        val found = requireNotNull(Regex("""^([01]?\d|2[0-3]):([0-5]\d)$""").find(startAt.trim())) {
+            "'$startAt' is not a time. Use 24-hour hh:mm, such as 23:30."
+        }
+        val (hour, minute) = found.destructured
+        val time = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour.toInt())
+            set(Calendar.MINUTE, minute.toInt())
+            set(Calendar.SECOND, 0)
+        }
+        if (time.timeInMillis <= System.currentTimeMillis()) time.add(Calendar.DAY_OF_MONTH, 1)
+        return time.timeInMillis
+    }
+
+    private fun startLink(address: String, name: String? = null) {
+        val found = if (address.startsWith("file:")) address else Downloads.linkIn(address)
+        if (found == null) {
+            say("Paste a link first")
+            return
+        }
+        val when_ = try {
+            val from = parseTime(settings.clipStart) ?: 0.0
+            val to = parseTime(settings.clipEnd)
+            require(to == null || to > from) { "The end time must be later than the start time." }
+            startTime()
+        } catch (error: IllegalArgumentException) {
+            say(error.message.orEmpty())
+            return
+        }
+        if ("instagram.com/stories/" in found && settings.login == "None") {
+            say("Instagram stories need a login. Choose a cookies.txt file under Login.")
+            return
+        }
+        val item = Downloads.create(found, settings.copy())
+        item.notBefore = when_
+        if (name != null) item.name = name
+        Downloads.start(this, item)
+        settings.playlist = false
+        settings.clipStart = ""
+        settings.clipEnd = ""
+        startAt = ""
+        link = ""
+        torrentLink = ""
+        picture = null
+        open(2)
+    }
+
+    // ---- Torrents ----
+
+    private fun torrentPage() {
+        val (card, box) = linkCard("PASTE A MAGNET OR TORRENT LINK", torrentLink) { torrentLink = it.trim() }
+        card.addView(look.button("Select .torrent file") { pick(PICK_TORRENT) }, look.wide(top = 8))
+        card.addView(look.button("Download", primary = true) {
+            val text = box.text.toString().trim()
+            if (Engine.isTorrent(text) && !text.startsWith("file:")) startLink(text)
+            else say("Paste a magnet link or a link to a .torrent file")
+        }, look.wide(top = 12))
+        card.addView(startRow())
+        advanced(card, split = false)
+        page.addView(card, look.wide())
+    }
+
+    // ---- Downloads ----
+
+    private fun downloadsPage() {
+        Downloads.unseen = false
+        val card = look.card()
+        card.addView(atOnceRow().apply { layoutParams = look.wide() })
+        card.addView(look.input("Search", search) {
+            search = it
+            show()
+        }, look.wide(top = 10))
+        page.addView(card, look.wide())
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(list, look.wide(top = 2))
+    }
+
+    private fun row(item: Item): Row {
+        val name = look.label("", 14f).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val status = look.label("", 12f, look.muted)
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(look.accent)
+        }
+        val size = look.label("", 12f, look.muted)
+        val speed = look.label("", 12f, look.muted).apply { gravity = Gravity.END }
+        fun flat(words: String, press: () -> Unit) = look.button(words) { press() }.apply { minHeight = look.dp(36) }
+        val action = flat("") { act(item) }
+        val buttons = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(status, look.share())
+            addView(action)
+            addView(flat("⋯") { more(item) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = look.dp(6) })
+            addView(flat("×") {
+                Downloads.remove(this@MainActivity, item)
+                show()
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = look.dp(6) })
+        }
+        val box = look.card().apply {
+            addView(name)
+            addView(bar, look.wide(top = 4))
+            addView(LinearLayout(context).apply {
+                addView(size, look.share())
+                addView(speed, look.share())
+            }, look.wide(top = 2))
+            addView(buttons, look.wide(top = 8))
+        }
+        return Row(box, name, status, bar, size, speed, action)
+    }
+
+    private fun act(item: Item) {
+        when (item.state) {
+            State.DONE -> view(item)
+            State.ACTIVE, State.QUEUED -> Downloads.stop(this, item, State.PAUSED)
+            State.PAUSED -> Downloads.start(this, item)
+            State.FAILED, State.CANCELLED -> {
+                item.percent = 0
+                Downloads.start(this, item)
+            }
+        }
+        show()
+    }
+
+    private fun view(item: Item) {
+        val saved = item.saved ?: return
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(saved, contentResolver.getType(saved))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { startActivity(view) }.onFailure { say("No app can open this file") }
+    }
+
+    private fun browse(address: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+            .onFailure { say("No browser can open this") }
+    }
+
+    private fun more(item: Item) {
+        AlertDialog.Builder(this).setItems(arrayOf("Open source page", "Delete")) { _, index ->
+            if (index == 0) {
+                if (item.link.startsWith("http")) browse(item.link) else say("This download has no web page")
+                return@setItems
+            }
+            AlertDialog.Builder(this).setMessage("Delete ${item.name}?")
+                .setPositiveButton("Delete") { _, _ ->
+                    item.saved?.let { runCatching { Engine.delete(this, it) } }
+                    Downloads.remove(this, item)
+                    show()
+                }
+                .setNegativeButton("Cancel", null).show()
+        }.show()
+    }
+
+    private fun megabytes(bytes: Long) = when {
+        bytes >= 1L shl 30 -> "%.2f GB".format(bytes / (1 shl 30).toDouble())
+        bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1 shl 20).toDouble())
+        else -> "%.0f KB".format(bytes / 1024.0)
+    }
+
+    private fun timeLeft(seconds: Long) = when {
+        seconds < 0 -> ""
+        seconds < 60 -> "$seconds sec left"
+        seconds < 3600 -> "${seconds / 60} min ${seconds % 60} sec left"
+        else -> "${seconds / 3600} h ${seconds / 60 % 60} min left"
+    }
+
+    private fun show() {
+        val active = Downloads.items.count { it.state == State.ACTIVE }
+        if (tab == 2) Downloads.unseen = false
+        tabs.getOrNull(2)?.first?.badge = if (active > 0) "$active" else if (Downloads.unseen) " " else ""
+        val list = list ?: return
+        val items = Downloads.items.filter { it.name.contains(search, ignoreCase = true) }.sortedBy { it.id }
+        for (id in rows.keys - items.map { it.id }.toSet()) list.removeView(rows.remove(id)?.box)
+        for (item in items) {
+            val row = rows.getOrPut(item.id) { row(item).also { list.addView(it.box, 0, look.wide(top = 10)) } }
+            row.name.text = item.name
+            row.bar.progress = item.percent
+            row.bar.visibility = if (item.finished) View.GONE else View.VISIBLE
+            row.status.text = when (item.state) {
+                State.ACTIVE, State.PAUSED, State.DONE -> "${item.state.label} · ${item.percent}%"
+                State.FAILED -> "Failed: ${item.note}"
+                else -> item.state.label
+            }
+            row.status.setTextColor(
+                when (item.state) {
+                    State.DONE -> look.green
+                    State.FAILED -> look.red
+                    else -> look.muted
+                }
+            )
+            row.size.text = when {
+                item.total <= 0 -> ""
+                item.finished -> megabytes(item.total)
+                else -> "${megabytes(item.done)} / ${megabytes(item.total)}"
+            }
+            row.speed.text = if (item.state == State.ACTIVE) {
+                listOf(item.speed, timeLeft(item.left)).filter { it.isNotEmpty() }.joinToString(" · ")
+            } else ""
+            row.action.text = when (item.state) {
+                State.DONE -> "Open"
+                State.ACTIVE, State.QUEUED -> "Pause"
+                State.PAUSED -> "Resume"
+                else -> "Retry"
+            }
+        }
+    }
+
+    // ---- Settings ----
+
+    private fun section(title: String, fill: LinearLayout.() -> Unit) {
+        val card = look.card()
+        card.addView(look.heading(title))
+        card.fill()
+        page.addView(card, look.wide(top = 10))
+    }
+
+    private fun folderName(): String {
+        if (settings.folder.isEmpty()) return "Download/Tessa"
+        return DocumentsContract.getTreeDocumentId(Uri.parse(settings.folder)).substringAfter(':').ifEmpty { "Phone storage" }
+    }
+
+    private fun settingsPage() {
+        page.addView(look.title("SETTINGS"), look.wide())
+        page.addView(
+            look.label("Saved automatically and used for your next downloads.", 12f, look.muted)
+                .apply { gravity = Gravity.CENTER }, look.wide(top = 2)
+        )
+        section("Save to") {
+            addView(look.label(folderName()), look.wide(top = 8))
+            addView(LinearLayout(context).apply {
+                addView(look.button("Browse") { pick(PICK_FOLDER) }, look.share())
+                addView(look.button("Use Download/Tessa") {
+                    settings.folder = ""
+                    settings.save(this@MainActivity)
+                    open(3)
+                }, look.share(left = 8))
+            }, look.wide(top = 8))
+        }
+        section("Video and audio") {
+            addView(look.row("Format", look.choice(Options.FORMATS, settings.format, Options::formatLabel) {
+                settings.format = it
+                settings.save(this@MainActivity)
+                open(3)
+            }))
+            addView(qualityRow())
+        }
+        section("Speed") {
+            addView(splitRow())
+            addView(atOnceRow())
+            addView(speedRow("Speed limit"))
+        }
+        section("Video extras") {
+            fun extra(words: String, on: Boolean, set: (Boolean) -> Unit) =
+                addView(look.tick(words, on) {
+                    set(it)
+                    settings.save(this@MainActivity)
+                }, look.wide(top = 6))
+            extra("Add English subtitles", settings.subtitles) { settings.subtitles = it }
+            extra("Add chapters", settings.chapters) { settings.chapters = it }
+            extra("Cut out sponsor parts (YouTube)", settings.sponsors) { settings.sponsors = it }
+        }
+        section("Login") {
+            addView(loginRow())
+            addView(look.button("Choose cookies.txt file") { pick(PICK_COOKIES) }, look.wide(top = 8))
+            addView(look.label("Only for private videos and stories.", 12f, look.muted), look.wide(top = 6))
+        }
+        page.addView(look.button("Update downloader") { update() }, look.wide(top = 12))
+        page.addView(look.button("Clear download list") {
+            AlertDialog.Builder(this).setMessage("Clear the list? Your files are kept.")
+                .setPositiveButton("Clear") { _, _ ->
+                    Downloads.items.filter { it.finished }.forEach { Downloads.remove(this, it) }
+                }
+                .setNegativeButton("Cancel", null).show()
+        }, look.wide(top = 8))
+    }
+
+    /** Sites change often, and a newer yt-dlp keeps up with them. */
+    private fun update() {
+        if (Downloads.items.any { it.state == State.ACTIVE }) {
+            say("Wait for the downloads to finish first")
+            return
+        }
+        say("Updating the downloader…")
+        thread {
+            val message = runCatching {
+                Downloads.prepare(this)
+                YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+            }.fold(
+                { if (it == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE) "Already up to date" else "Downloader updated" },
+                { "Update failed. Check your internet connection." },
+            )
+            runOnUiThread { say(message) }
+        }
+    }
+
+    // ---- Picking files and folders ----
+
+    private fun pick(what: Int) {
+        val intent = if (what == PICK_FOLDER) {
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        }
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(intent, what) }.onFailure { say("No file picker on this phone") }
+    }
+
+    @Deprecated("The platform's own way, without extra libraries")
+    override fun onActivityResult(what: Int, result: Int, data: Intent?) {
+        val chosen = data?.data.takeIf { result == RESULT_OK } ?: return
+        runCatching {
+            when (what) {
+                PICK_FOLDER -> {
+                    contentResolver.takePersistableUriPermission(
+                        chosen, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                    settings.folder = chosen.toString()
+                    settings.save(this)
+                    open(3)
+                }
+                PICK_TORRENT -> {
+                    val folder = File(filesDir, "torrents").apply { mkdirs() }
+                    val copy = File(folder, "${System.currentTimeMillis()}.torrent")
+                    contentResolver.openInputStream(chosen)!!.use { input ->
+                        copy.outputStream().use { input.copyTo(it) }
+                    }
+                    require(copy.length() in 1..(10L shl 20) && copy.inputStream().use { it.read() } == 'd'.code) {
+                        "That is not a .torrent file"
+                    }
+                    startLink(Uri.fromFile(copy).toString(), "Torrent file")
+                }
+                PICK_COOKIES -> {
+                    contentResolver.openInputStream(chosen)!!.use { input ->
+                        File(filesDir, "cookies.txt").outputStream().use { input.copyTo(it) }
+                    }
+                    say("Cookies file saved")
+                }
+            }
+        }.onFailure { say(it.message ?: "Could not read that file") }
     }
 
     private fun say(words: String) = Toast.makeText(this, words, Toast.LENGTH_LONG).show()
