@@ -6,6 +6,12 @@
 
 <p align="center">A video, photo, file and torrent downloader for Windows, written in Rust.</p>
 
+<p align="center">
+  <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
+  &nbsp;
+  <a href="https://discord.gg/uv6tG258Vv"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord server" height="40"></a>
+</p>
+
 ## Features
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
