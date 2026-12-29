@@ -9,6 +9,8 @@
 <p align="center">
   <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
   &nbsp;
+  <a href="#mobile"><img src="https://img.shields.io/badge/Mobile-iPhone%20%26%20Android-2b7489?style=for-the-badge" alt="Use it on your phone" height="40"></a>
+  &nbsp;
   <a href="https://discord.gg/uv6tG258Vv"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord server" height="40"></a>
 </p>
 
@@ -54,7 +56,9 @@ With the app open, right-click a link, video or page and choose **Download with 
 
 The extension asks for access to all sites and their cookies, so that the app can download files that need your sign-in.
 
-## Phone
+## Mobile
+
+There is no separate mobile app. Your iPhone or Android phone uses a web page served by the app on your PC, so the PC must be on with Tessa open. From that page you can send links and save finished files to your phone.
 
 Open the **Phone** page in the app, turn it on, and scan the QR code with your phone. Both devices must be on the same Wi-Fi.
 
