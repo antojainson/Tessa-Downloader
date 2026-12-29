@@ -4,17 +4,21 @@
 
 <h1 align="center">Tessa Downloader</h1>
 
-<p align="center">A video, photo, file and torrent downloader for Windows, with a video and music downloader for Android.</p>
+<p align="center">A video, photo, file and torrent downloader for Windows, Linux and Mac, with a video and music downloader for Android.</p>
 
 <p align="center">
   <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
+  &nbsp;
+  <a href="#install-on-linux"><img src="https://img.shields.io/badge/Download-for%20Linux-E8A317?style=for-the-badge" alt="Download for Linux" height="40"></a>
+  &nbsp;
+  <a href="#install-on-mac"><img src="https://img.shields.io/badge/Download-for%20Mac-555555?style=for-the-badge" alt="Download for Mac" height="40"></a>
   &nbsp;
   <a href="#android"><img src="https://img.shields.io/badge/Download-for%20Android-2b7489?style=for-the-badge" alt="Download for Android" height="40"></a>
   &nbsp;
   <a href="https://discord.gg/uv6tG258Vv"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord server" height="40"></a>
 </p>
 
-## Windows features
+## Features of the computer app
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
 - **Choose the quality**, frame rate, or just a clip of a video
@@ -34,6 +38,27 @@ DRM-protected services such as Netflix and Spotify are not supported.
 3. Run `Tessa Downloader.exe`.
 
 Keep the files together, because the app uses the tools beside it. Some YouTube downloads also need [Node.js](https://nodejs.org) installed.
+
+## Install on Linux
+
+For 64-bit Intel and AMD PCs with Ubuntu 22.04, or another system at least as new.
+
+1. Download [Tessa-Downloader-linux.tar.gz](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-linux.tar.gz).
+2. Extract it: `tar -xzf Tessa-Downloader-linux.tar.gz`
+3. Run it: `./"Tessa-Downloader/Tessa Downloader"`
+
+To split large downloads into parts, or use FTP links, also install aria2 (on Ubuntu: `sudo apt install aria2`).
+
+## Install on Mac
+
+For both Apple and Intel chips.
+
+1. Install [Homebrew](https://brew.sh), then in Terminal run `brew install ffmpeg aria2`.
+2. Download [Tessa-Downloader-mac.zip](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-mac.zip) and open it.
+3. Drag **Tessa Downloader** into your **Applications** folder.
+4. Open it. The app is not signed with an Apple developer account, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+The Linux and Mac versions are new. They pass the automated tests but have not been tried by a person yet, so please report problems on Discord.
 
 ## Use
 
