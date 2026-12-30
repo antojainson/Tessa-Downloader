@@ -1,0 +1,72 @@
+Descargar
+Navegador
+Descarga desde tu navegador
+No se puede escuchar a la extensión. ¿Hay otra copia de la app abierta?
+La extensión está conectada.
+Esperando a la extensión. Aún no se ha recibido nada.
+1. En Brave, abre brave://extensions y activa el modo de desarrollador (arriba a la derecha).
+2. Pulsa "Load unpacked" y elige la carpeta de la extensión.
+3. Deja esta app abierta. Las descargas que pulses en el navegador llegan aquí.
+Abrir carpeta de la extensión
+Copiar brave://extensions
+Descargar archivo
+Archivo
+Tamaño
+Desde
+Desconocido
+Leyendo...
+{} imágenes: {}
+Cerrar
+Añadir a la cola
+Descargar torrent
+Descargar imagen
+Opciones de descarga
+Comprobando si es una imagen...
+Archivos de esta página
+Descarga solo los archivos en los que confíes.
+Más
+Abrir el archivo
+Parar por ahora y conservar lo descargado
+Seguir desde donde se paró
+Quitar de la lista (el archivo se conserva)
+Buscar descargas
+Aún no hay descargas.
+No se encontraron descargas.
+Nombre
+Estado
+Progreso
+1 elemento
+{} elementos
+{}, {} en total
+A las {}
+¿Vaciar la lista de descargas?
+Los archivos descargados se conservan.
+¿Eliminar esta descarga?
+Irá a la papelera de reciclaje.
+Para MP3 y otros audios
+Sin pérdida
+Solo si se convierte
+Guardar ajustes
+Ajustes guardados.
+Actualizar descargador
+Haz clic y escribe el límite. 1024 KB/s es 1 MB/s.
+Haz clic y escribe cuántos archivos a la vez
+Personalizado
+fps originales
+Primero pega un enlace.
+No es un enlace web ni magnet:
+Las historias de Instagram necesitan iniciar sesión.\n\nInicia sesión en Instagram en Firefox y elige "firefox" en Sesión. O elige "archivo cookies.txt".
+Es tu carpeta de descargas, así que no se ha eliminado.
+No se pudo eliminar el archivo:
+No se pudieron guardar los ajustes:
+No se pudo guardar la lista de descargas:
+Empezando...
+Cortando el clip, puede tardar un poco...
+Buscando pares...
+Comprobando lo que ya hay...
+Convirtiendo a 30 fps...
+Elige un archivo torrent
+Archivos torrent
+Terminado: la descarga tuvo errores.
+Búsqueda de actualización terminada.
+La actualización falló.

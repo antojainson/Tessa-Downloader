@@ -7,6 +7,7 @@ use eframe::egui::{self, Align, Layout, RichText, vec2};
 use crate::engine::Format;
 use crate::history::{self, Item, Status};
 use crate::schedule;
+use crate::words::{self, fill, tr};
 use crate::{platform, App, LOGINS, PARTS, centred, engine, glass, parts_label, theme};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -39,7 +40,7 @@ const DISCORD: &str = "https://discord.gg/uv6tG258Vv";
 const SIZE: f32 = 130.0;
 /// Speed, with the time left under it.
 const SPEED: f32 = 105.0;
-const STATUS: f32 = 75.0;
+const STATUS: f32 = 90.0;
 const PROGRESS: f32 = 130.0;
 const ACTIONS: f32 = 150.0;
 const ROW: f32 = 46.0;
@@ -84,13 +85,13 @@ fn more_menu(ui: &mut egui::Ui, item: &Item, action: &mut Option<(u64, Action)>)
     for step in [-6.0, 0.0, 6.0] {
         ui.painter().circle_filled(rect.center() + vec2(step, 0.0), 1.6, color);
     }
-    let more = more.on_hover_text("More");
+    let more = more.on_hover_text(tr("More"));
     egui::Popup::menu(&more).show(|ui| {
-        let source = egui::Button::new("Open source page");
+        let source = egui::Button::new(tr("Open source page"));
         if ui.add_enabled(item.source_page().is_some(), source).clicked() {
             *action = Some((item.id, Action::Source));
         }
-        if ui.add_enabled(item.status != Status::Active, egui::Button::new("Delete")).clicked() {
+        if ui.add_enabled(item.status != Status::Active, egui::Button::new(tr("Delete"))).clicked() {
             *action = Some((item.id, Action::Delete));
         }
     });
@@ -380,7 +381,7 @@ impl App {
             _ => String::new(),
         };
         // The spaces leave room for the icon.
-        let button = egui::Button::new(format!("        {}", view.title()))
+        let button = egui::Button::new(format!("        {}", tr(view.title())))
             .fill(if selected {
                 theme::selected()
             } else {
@@ -419,27 +420,27 @@ impl App {
     /// How to connect the browser extension, and whether it is talking.
     fn browser_setup(&mut self, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Download from your browser").size(22.0).strong());
+            ui.label(RichText::new(tr("Download from your browser")).size(22.0).strong());
             let (text, color) = if self.browser.is_none() {
-                ("Cannot listen for the extension. Is another copy of the app open?", theme::red())
+                (tr("Cannot listen for the extension. Is another copy of the app open?"), theme::red())
             } else if self.extension_seen {
-                ("The extension is connected.", theme::green())
+                (tr("The extension is connected."), theme::green())
             } else {
-                ("Waiting for the extension. Nothing received yet.", theme::muted())
+                (tr("Waiting for the extension. Nothing received yet."), theme::muted())
             };
             ui.label(RichText::new(text).color(color));
             ui.add_space(8.0);
-            ui.label("1. In Brave, open brave://extensions and turn on Developer mode (top right).");
-            ui.label("2. Click \"Load unpacked\" and choose the extension folder.");
-            ui.label("3. Keep this app open. Downloads you click in the browser arrive here.");
+            ui.label(tr("1. In Brave, open brave://extensions and turn on Developer mode (top right)."));
+            ui.label(tr("2. Click \"Load unpacked\" and choose the extension folder."));
+            ui.label(tr("3. Keep this app open. Downloads you click in the browser arrive here."));
             ui.add_space(10.0);
         });
         centred(ui, "browser_row", |ui| {
-            if glass::button(ui, true, theme::primary("Open extension folder")).clicked() {
+            if glass::button(ui, true, theme::primary(tr("Open extension folder"))).clicked() {
                 let folder = platform::extension(&self.tools);
                 platform::open(folder);
             }
-            if glass::button(ui, true, egui::Button::new("Copy brave://extensions")).clicked() {
+            if glass::button(ui, true, egui::Button::new(tr("Copy brave://extensions"))).clicked() {
                 ui.ctx().copy_text("brave://extensions".to_string());
             }
         });
@@ -450,7 +451,7 @@ impl App {
         let Some(session) = self.offered.front() else { return };
         let name = session.file_name();
         let size = match session.size {
-            0 => "Not known".to_string(),
+            0 => tr("Not known").to_string(),
             bytes => history::size_text(bytes),
         };
         let from = session.url.clone();
@@ -459,23 +460,23 @@ impl App {
         let (mut go, mut cancel) = (false, false);
         egui::Modal::new(egui::Id::unique("offered")).show(ctx, |ui| {
             ui.set_width(480.0);
-            ui.label(RichText::new("Download file").size(20.0).strong());
+            ui.label(RichText::new(tr("Download file")).size(20.0).strong());
             ui.add_space(8.0);
             egui::Grid::new("offered_grid").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
-                ui.label("File");
+                ui.label(tr("File"));
                 ui.add(egui::Label::new(RichText::new(name).strong()).truncate());
                 ui.end_row();
-                ui.label("Size");
+                ui.label(tr("Size"));
                 ui.label(size);
                 ui.end_row();
                 // The whole address, so it is clear which site the file is on.
-                ui.label("From");
+                ui.label(tr("From"));
                 ui.add(egui::Label::new(muted(from)).truncate());
                 ui.end_row();
-                ui.label("Save to");
+                ui.label(tr("Save to"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.folder).desired_width(300.0));
-                    if glass::button(ui, true, egui::Button::new("Browse")).clicked()
+                    if glass::button(ui, true, egui::Button::new(tr("Browse"))).clicked()
                         && let Some(path) = rfd::FileDialog::new().pick_folder()
                     {
                         self.folder = path.to_string_lossy().into_owned();
@@ -489,8 +490,8 @@ impl App {
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                go = glass::button(ui, true, theme::primary("Download")).clicked();
-                cancel = glass::button(ui, true, egui::Button::new("Cancel")).clicked();
+                go = glass::button(ui, true, theme::primary(tr("Download"))).clicked();
+                cancel = glass::button(ui, true, egui::Button::new(tr("Cancel"))).clicked();
             });
         });
         // Only the two buttons close it: the browser no longer has this download.
@@ -511,7 +512,7 @@ impl App {
                 ui.add_space(8.0);
                 ui.add(egui::Label::new(message.as_str()).wrap());
                 ui.add_space(12.0);
-                close = glass::button(ui, true, theme::primary("OK")).clicked();
+                close = glass::button(ui, true, theme::primary(tr("OK"))).clicked();
             });
             if close || modal.should_close() {
                 self.warning = None;
@@ -524,13 +525,13 @@ impl App {
         let (mut yes, mut no) = (false, false);
         let modal = egui::Modal::new(egui::Id::unique("clear")).show(ctx, |ui| {
             ui.set_width(300.0);
-            ui.label(RichText::new("Clear the download list?").size(18.0).strong());
+            ui.label(RichText::new(tr("Clear the download list?")).size(18.0).strong());
             ui.add_space(8.0);
-            ui.label("Downloaded files are kept.");
+            ui.label(tr("Downloaded files are kept."));
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                yes = glass::button(ui, true, theme::primary("Clear")).clicked();
-                no = glass::button(ui, true, egui::Button::new("Cancel")).clicked();
+                yes = glass::button(ui, true, theme::primary(tr("Clear"))).clicked();
+                no = glass::button(ui, true, egui::Button::new(tr("Cancel"))).clicked();
             });
         });
         if yes {
@@ -553,14 +554,14 @@ impl App {
         let (mut yes, mut no) = (false, false);
         let modal = egui::Modal::new(egui::Id::unique("delete")).show(ctx, |ui| {
             ui.set_width(360.0);
-            ui.label(RichText::new("Delete this download?").size(18.0).strong());
+            ui.label(RichText::new(tr("Delete this download?")).size(18.0).strong());
             ui.add_space(8.0);
             ui.add(egui::Label::new(path.display().to_string()).wrap());
-            ui.label(muted("It goes to the Recycle Bin."));
+            ui.label(muted(tr("It goes to the Recycle Bin.")));
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                yes = glass::button(ui, true, theme::primary("Delete")).clicked();
-                no = glass::button(ui, true, egui::Button::new("Cancel")).clicked();
+                yes = glass::button(ui, true, theme::primary(tr("Delete"))).clicked();
+                no = glass::button(ui, true, egui::Button::new(tr("Cancel"))).clicked();
             });
         });
         if yes {
@@ -588,13 +589,13 @@ impl App {
             }
         }
         let title = if engine::is_torrent(&self.link) {
-            "Download torrent"
+            tr("Download torrent")
         } else if self.picture {
-            "Download picture"
+            tr("Download picture")
         } else {
-            "Download options"
+            tr("Download options")
         };
-        let label = if self.is_full() { "Add to queue" } else { "Download" };
+        let label = if self.is_full() { tr("Add to queue") } else { tr("Download") };
         let (mut go, mut close) = (false, false);
         let modal = egui::Modal::new(egui::Id::unique("options")).show(ctx, |ui| {
             ui.set_width(540.0);
@@ -603,12 +604,12 @@ impl App {
             ui.add_space(10.0);
             self.options(ui);
             if self.checking.is_some() && !self.picture {
-                ui.label(muted("Checking whether this is a picture..."));
+                ui.label(muted(tr("Checking whether this is a picture...")));
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 go = glass::button(ui, true, theme::primary(label)).clicked();
-                close = glass::button(ui, true, egui::Button::new("Close")).clicked();
+                close = glass::button(ui, true, egui::Button::new(tr("Close"))).clicked();
             });
         });
         // A problem with the choices keeps the pop-up open.
@@ -627,13 +628,13 @@ impl App {
         let (mut picked, mut close) = (None, false);
         egui::Modal::new(egui::Id::unique("files")).show(ctx, |ui| {
             ui.set_width(520.0);
-            ui.label(RichText::new("Files on this page").size(20.0).strong());
-            ui.label(muted("Download only the files you trust."));
+            ui.label(RichText::new(tr("Files on this page")).size(20.0).strong());
+            ui.label(muted(tr("Download only the files you trust.")));
             ui.add_space(8.0);
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                 for (index, link) in self.found.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        if glass::button(ui, true, egui::Button::new("Download")).clicked() {
+                        if glass::button(ui, true, egui::Button::new(tr("Download"))).clicked() {
                             picked = Some(index);
                         }
                         // The whole address, so it is clear which site the file is on.
@@ -642,7 +643,7 @@ impl App {
                 }
             });
             ui.add_space(8.0);
-            close = glass::button(ui, true, egui::Button::new("Close")).clicked();
+            close = glass::button(ui, true, egui::Button::new(tr("Close"))).clicked();
         });
         if let Some(index) = picked {
             self.link = self.found.remove(index);
@@ -710,7 +711,7 @@ impl App {
     }
 
     fn toolbar(&mut self, ui: &mut egui::Ui) {
-        let label = if self.is_full() { "Add to queue" } else { "Download" };
+        let label = if self.is_full() { tr("Add to queue") } else { tr("Download") };
         centred(ui, "download_row", |ui| {
             let button = theme::primary(label).min_size(egui::vec2(220.0, 42.0));
             if glass::button(ui, true, button).clicked() {
@@ -741,29 +742,27 @@ impl App {
 
         let total: u64 = shown.iter().map(|item| item.size).sum();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Downloads").size(22.0).strong());
+            ui.label(RichText::new(tr("Downloads")).size(22.0).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.search)
-                        .hint_text("Search downloads")
+                        .hint_text(tr("Search downloads"))
                         .desired_width(230.0)
                         .margin(vec2(10.0, 6.0)),
                 );
             });
         });
-        let plural = if shown.len() == 1 { "item" } else { "items" };
-        ui.label(muted(format!(
-            "{} {plural}{}",
-            shown.len(),
-            if total > 0 {
-                format!(", {} total", history::size_text(total))
-            } else {
-                String::new()
-            }
-        )));
+        let count = match shown.len() {
+            1 => tr("1 item").to_string(),
+            many => fill("{} items", &[&many.to_string()]),
+        };
+        ui.label(muted(match total {
+            0 => count,
+            bytes => fill("{}, {} total", &[&count, &history::size_text(bytes)]),
+        }));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label("At a time");
+            ui.label(tr("At a time"));
             self.at_once_box(ui, "all_at_once");
         });
         ui.add_space(8.0);
@@ -779,7 +778,7 @@ impl App {
                 ("", ACTIONS),
             ] {
                 cell(ui, width, 18.0, |ui| {
-                    ui.label(muted(title).strong());
+                    ui.label(muted(tr(title)).strong());
                 });
             }
         });
@@ -788,11 +787,11 @@ impl App {
         if shown.is_empty() {
             ui.add_space(24.0);
             ui.vertical_centered(|ui| {
-                ui.label(muted(if search.is_empty() {
+                ui.label(muted(tr(if search.is_empty() {
                     "No downloads yet."
                 } else {
                     "No downloads found."
-                }));
+                })));
             });
             return;
         }
@@ -851,9 +850,9 @@ impl App {
                         Status::Active | Status::Paused | Status::Completed => {
                             format!("{}%", (progress * 100.0) as u32)
                         }
-                        _ => item.status.label().to_string(),
+                        _ => tr(item.status.label()).to_string(),
                     },
-                    |job| format!("At {}", schedule::clock(job.not_before)),
+                    |job| fill("At {}", &[&schedule::clock(job.not_before)]),
                 );
                 ui.label(RichText::new(status).color(color));
             });
@@ -872,8 +871,8 @@ impl App {
                     }
                     // Only notes such as "Converting to 30 fps...", not speed or time.
                     if let Some(running) = running.filter(|running| running.status.ends_with("...")) {
-                        ui.add(egui::Label::new(muted(&running.status).size(10.0)).truncate())
-                            .on_hover_text(&running.status);
+                        ui.add(egui::Label::new(muted(tr(&running.status)).size(10.0)).truncate())
+                            .on_hover_text(tr(&running.status));
                     }
                 });
             });
@@ -903,7 +902,7 @@ impl App {
                     ui.add_space(if left.is_empty() { 14.0 } else { 6.0 });
                     ui.label(RichText::new(speed).size(12.0));
                     if !left.is_empty() {
-                        ui.label(muted(left).size(11.0));
+                        ui.label(muted(crate::words::time_left(left)).size(11.0));
                     }
                 });
             });
@@ -934,12 +933,12 @@ impl App {
                         more_menu(ui, item, action);
                     }
                     // Plain words and signs; a box shows only under the pointer.
-                    let button = egui::Button::new(label)
+                    let button = egui::Button::new(tr(label))
                         .frame_when_inactive(false)
                         .min_size(vec2(30.0, 26.0));
                     if ui
                         .add_enabled(enabled, button)
-                        .on_hover_text(hint)
+                        .on_hover_text(tr(hint))
                         .clicked()
                     {
                         *action = Some((item.id, choice));
@@ -972,12 +971,18 @@ impl App {
     }
 
     fn settings_page(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("SETTINGS").size(22.0).strong());
-        ui.label(muted("Saved automatically and used for your next downloads."));
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(tr("SETTINGS")).size(22.0).strong());
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                language_box(ui);
+                ui.label(tr("Language"));
+            });
+        });
+        ui.label(muted(tr("Saved automatically and used for your next downloads.")));
         ui.add_space(10.0);
         // Scrolls only if the window is too short.
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            section(ui, Sign::Folder, "Save to", 0.0, |ui| {
+            section(ui, Sign::Folder, tr("Save to"), 0.0, |ui| {
                 ui.horizontal(|ui| {
                     let width = ui.available_width() - 100.0;
                     ui.add(
@@ -985,7 +990,7 @@ impl App {
                             .margin(vec2(10.0, 6.0))
                             .desired_width(width),
                     );
-                    if glass::button(ui, true, egui::Button::new("Browse")).clicked()
+                    if glass::button(ui, true, egui::Button::new(tr("Browse"))).clicked()
                         && let Some(path) = rfd::FileDialog::new().pick_folder()
                     {
                         self.folder = path.to_string_lossy().into_owned();
@@ -995,36 +1000,36 @@ impl App {
 
             ui.add_space(8.0);
             ui.columns(2, |columns| {
-                section(&mut columns[0], Sign::Film, "Video and audio", 112.0, |ui| {
+                section(&mut columns[0], Sign::Film, tr("Video and audio"), 112.0, |ui| {
                     rows(ui, "settings_video", |ui| {
-                        ui.label("Format");
+                        ui.label(tr("Format"));
                         egui::ComboBox::from_id_salt("default_format")
                             .width(BOX)
-                            .selected_text(self.format.label())
+                            .selected_text(crate::format_label(self.format))
                             .height(320.0)
                             .show_ui(ui, |ui| {
                                 for format in Format::ALL {
-                                    ui.selectable_value(&mut self.format, format, format.label());
+                                    ui.selectable_value(&mut self.format, format, crate::format_label(format));
                                 }
                             });
                         ui.end_row();
 
-                        ui.label("Quality");
+                        ui.label(tr("Quality"));
                         self.quality_box(ui, "default_quality");
                         ui.end_row();
 
-                        ui.label("Audio quality");
+                        ui.label(tr("Audio quality"));
                         if self.format.is_audio() {
                             self.audio_box(ui, "default_audio");
                         } else {
-                            ui.label(muted("For MP3 and other audio"));
+                            ui.label(muted(tr("For MP3 and other audio")));
                         }
                         ui.end_row();
                     });
                 });
-                section(&mut columns[1], Sign::Bolt, "Speed", 112.0, |ui| {
+                section(&mut columns[1], Sign::Bolt, tr("Speed"), 112.0, |ui| {
                     rows(ui, "settings_speed", |ui| {
-                        ui.label("Split");
+                        ui.label(tr("Split"));
                         egui::ComboBox::from_id_salt("default_parts")
                             .width(BOX)
                             .selected_text(parts_label(self.parts))
@@ -1035,11 +1040,11 @@ impl App {
                             });
                         ui.end_row();
 
-                        ui.label("At a time");
+                        ui.label(tr("At a time"));
                         self.at_once_box(ui, "default_at_once");
                         ui.end_row();
 
-                        ui.label("Speed limit");
+                        ui.label(tr("Speed limit"));
                         self.speed_box(ui, "speed_limit", BOX);
                         ui.end_row();
                     });
@@ -1048,47 +1053,67 @@ impl App {
 
             ui.add_space(8.0);
             ui.columns(2, |columns| {
-                section(&mut columns[0], Sign::Plus, "Video extras", 72.0, |ui| {
-                    ui.checkbox(&mut self.extras.subtitles, "Add English subtitles");
-                    ui.checkbox(&mut self.extras.chapters, "Add chapters");
-                    ui.checkbox(&mut self.extras.skip_sponsors, "Cut out sponsor parts (YouTube)");
+                section(&mut columns[0], Sign::Plus, tr("Video extras"), 72.0, |ui| {
+                    ui.checkbox(&mut self.extras.subtitles, tr("Add English subtitles"));
+                    ui.checkbox(&mut self.extras.chapters, tr("Add chapters"));
+                    ui.checkbox(&mut self.extras.skip_sponsors, tr("Cut out sponsor parts (YouTube)"));
                 });
-                section(&mut columns[1], Sign::Key, "Login", 72.0, |ui| {
+                section(&mut columns[1], Sign::Key, tr("Login"), 72.0, |ui| {
                     egui::ComboBox::from_id_salt("default_login")
                         .width(BOX)
-                        .selected_text(self.login)
+                        .selected_text(crate::login_label(self.login))
                         .show_ui(ui, |ui| {
                             for login in LOGINS {
-                                ui.selectable_value(&mut self.login, login, login);
+                                ui.selectable_value(&mut self.login, login, crate::login_label(login));
                             }
                         });
                     ui.add_space(4.0);
-                    ui.label(muted("Only for private videos and stories."));
+                    ui.label(muted(tr("Only for private videos and stories.")));
                 });
             });
 
             ui.add_space(12.0);
             let busy = !self.active.is_empty() || self.updating.is_some();
             ui.horizontal(|ui| {
-                if glass::button(ui, true, theme::primary("Save settings")).clicked() {
+                if glass::button(ui, true, theme::primary(tr("Save settings"))).clicked() {
                     self.save_settings_now();
                 }
-                if glass::button(ui, !busy, egui::Button::new("Update downloader")).clicked() {
+                if glass::button(ui, !busy, egui::Button::new(tr("Update downloader"))).clicked() {
                     let tools = self.tools.clone();
                     let (events, _) = crate::spawn(ui.ctx(), move |cancel, emit| {
                         engine::update(&tools, cancel, emit)
                     });
                     self.updating = Some(events);
                 }
-                if glass::button(ui, !busy, egui::Button::new("Clear download list")).clicked() {
+                if glass::button(ui, !busy, egui::Button::new(tr("Clear download list"))).clicked() {
                     self.confirm_clear = true;
                 }
                 if self.confirmed_preferences == self.preferences() {
-                    ui.label(muted("Settings saved."));
+                    ui.label(muted(tr("Settings saved.")));
                 }
             });
         });
     }
+}
+
+/// The list of languages, each named in itself.
+fn language_box(ui: &mut egui::Ui) {
+    egui::ComboBox::from_id_salt("language")
+        .width(BOX)
+        .height(480.0)
+        .selected_text(words::chosen().name)
+        .show_ui(ui, |ui| {
+            for language in &words::LANGUAGES {
+                // Only those the fonts on this computer can write.
+                let font = egui::FontId::default();
+                if ui.fonts_mut(|fonts| fonts.has_glyphs(&font, language.name)) {
+                    let chosen = language.code == words::chosen().code;
+                    if ui.selectable_label(chosen, language.name).clicked() {
+                        words::choose(language.code);
+                    }
+                }
+            }
+        });
 }
 
 /// Width of the drop-down boxes on the Settings page.
@@ -1176,6 +1201,12 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // Japanese and Chinese share letters but draw some differently.
+        let language = words::chosen().code;
+        if self.font_language != language {
+            theme::fonts(ui.ctx(), language == "ja");
+            self.font_language = language;
+        }
         if self.applied_theme != self.theme {
             theme::select(ui.ctx(), self.theme);
             theme::title_bar(frame);

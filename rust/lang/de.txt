@@ -1,0 +1,72 @@
+Laden
+Browser
+Aus dem Browser herunterladen
+Erweiterung nicht erreichbar. Ist die App schon einmal geöffnet?
+Die Erweiterung ist verbunden.
+Warte auf die Erweiterung. Noch nichts empfangen.
+1. In Brave brave://extensions öffnen und den Entwicklermodus einschalten (oben rechts).
+2. Auf „Load unpacked“ klicken und den Erweiterungsordner wählen.
+3. Diese App offen lassen. Im Browser angeklickte Downloads kommen hier an.
+Erweiterungsordner öffnen
+brave://extensions kopieren
+Datei herunterladen
+Datei
+Größe
+Von
+Unbekannt
+Wird gelesen...
+{} Bilder: {}
+Schließen
+In die Warteschlange
+Torrent herunterladen
+Bild herunterladen
+Download-Optionen
+Prüfe, ob es ein Bild ist...
+Dateien auf dieser Seite
+Lade nur Dateien, denen du vertraust.
+Mehr
+Datei öffnen
+Vorerst anhalten und Geladenes behalten
+Dort fortsetzen, wo angehalten wurde
+Aus der Liste entfernen (Datei bleibt)
+Downloads suchen
+Noch keine Downloads.
+Keine Downloads gefunden.
+Name
+Status
+Fortschritt
+1 Eintrag
+{} Einträge
+{}, {} insgesamt
+Um {}
+Download-Liste leeren?
+Heruntergeladene Dateien bleiben.
+Diesen Download löschen?
+Er kommt in den Papierkorb.
+Für MP3 und anderes Audio
+Verlustfrei
+Nur beim Umwandeln
+Speichern
+Einstellungen gespeichert.
+Downloader aktualisieren
+Klicken und Limit eingeben. 1024 KB/s sind 1 MB/s.
+Klicken und Anzahl gleichzeitiger Dateien eingeben
+Eigene
+Original-fps
+Füge zuerst einen Link ein.
+Kein Web- oder Magnet-Link:
+Für Instagram-Storys ist eine Anmeldung nötig.\n\nIn Firefox bei Instagram anmelden und unter Anmeldung „firefox“ wählen. Oder „cookies.txt-Datei“ wählen.
+Das ist dein Download-Ordner, er wurde nicht gelöscht.
+Datei konnte nicht gelöscht werden:
+Einstellungen konnten nicht gespeichert werden:
+Download-Liste konnte nicht gespeichert werden:
+Startet...
+Clip wird geschnitten, das kann dauern...
+Suche Peers...
+Prüfe, was schon da ist...
+Wandle in 30 fps um...
+Torrent-Datei wählen
+Torrent-Dateien
+Fertig: beim Download gab es Fehler.
+Update-Prüfung abgeschlossen.
+Update fehlgeschlagen.

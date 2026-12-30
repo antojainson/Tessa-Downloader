@@ -97,25 +97,79 @@ pub fn select(ctx: &egui::Context, name: &str) {
 /// Inter, under the SIL Open Font License (assets/Inter-OFL.txt).
 const INTER: &[u8] = include_bytes!("../assets/Inter.ttf");
 
-pub fn apply(ctx: &egui::Context) {
-    let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert("inter".into(), egui::FontData::from_static(INTER).into());
-    let mut order = vec!["inter".to_string()];
-    // A font that ships with the system fills in the letters Inter lacks.
-    let fallbacks = [
+/// Fonts that ship with the system, for the letters Inter lacks. From each list the first one
+/// found is used: Latin and Cyrillic, the Indian scripts, then Chinese and Japanese.
+const SYSTEM_FONTS: [&[&str]; 9] = [
+    &[
         r"C:\Windows\Fonts\segoeui.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-    ];
-    if let Some(bytes) = fallbacks.into_iter().find_map(|path| std::fs::read(path).ok()) {
-        fonts.font_data.insert("system".into(), egui::FontData::from_owned(bytes).into());
-        order.push("system".into());
+    ],
+    // Windows has one font for all the Indian scripts; elsewhere each has its own.
+    &[
+        r"C:\Windows\Fonts\Nirmala.ttc",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf",
+        "/System/Library/Fonts/Supplemental/Tamil Sangam MN.ttc",
+    ],
+    &[
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+        "/System/Library/Fonts/Kohinoor.ttc",
+    ],
+    &[
+        "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+        "/System/Library/Fonts/KohinoorTelugu.ttc",
+    ],
+    &[
+        "/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf",
+        "/System/Library/Fonts/Supplemental/Malayalam Sangam MN.ttc",
+    ],
+    &[
+        "/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf",
+        "/System/Library/Fonts/Supplemental/Kannada Sangam MN.ttc",
+    ],
+    &[
+        "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
+        "/System/Library/Fonts/KohinoorBangla.ttc",
+    ],
+    &[
+        r"C:\Windows\Fonts\msyh.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/System/Library/Fonts/PingFang.ttc",
+    ],
+    &[
+        r"C:\Windows\Fonts\YuGothM.ttc",
+        r"C:\Windows\Fonts\msgothic.ttc",
+        "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
+    ],
+];
+
+/// Loads Inter and the system's fonts. Chinese and Japanese share letters that they draw a
+/// little differently, so for Japanese its font is asked first.
+pub fn fonts(ctx: &egui::Context, japanese: bool) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert("inter".into(), egui::FontData::from_static(INTER).into());
+    let mut order = vec!["inter".to_string()];
+    let mut lists = SYSTEM_FONTS.to_vec();
+    if japanese {
+        let last = lists.len() - 1;
+        lists.swap(last - 1, last);
+    }
+    for (number, list) in lists.into_iter().enumerate() {
+        if let Some(bytes) = list.iter().find_map(|path| std::fs::read(path).ok()) {
+            let name = format!("system{number}");
+            fonts.font_data.insert(name.clone(), egui::FontData::from_owned(bytes).into());
+            order.push(name);
+        }
     }
     if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
         family.splice(0..0, order);
     }
     ctx.set_fonts(fonts);
+}
 
+pub fn apply(ctx: &egui::Context) {
+    fonts(ctx, false);
     style(ctx);
 }
 

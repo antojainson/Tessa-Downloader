@@ -138,10 +138,6 @@ impl Format {
         )
     }
 
-    pub fn label(self) -> String {
-        let kind = if self.is_audio() { "audio only" } else { "video" };
-        format!("{} ({kind})", self.extension().to_uppercase())
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

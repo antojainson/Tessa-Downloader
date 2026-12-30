@@ -1,0 +1,72 @@
+Unduh
+Peramban
+Unduh dari peramban Anda
+Tidak bisa mendengarkan ekstensi. Apakah ada salinan aplikasi lain yang terbuka?
+Ekstensi tersambung.
+Menunggu ekstensi. Belum ada yang diterima.
+1. Di Brave, buka brave://extensions dan aktifkan mode pengembang (kanan atas).
+2. Klik "Load unpacked" lalu pilih folder ekstensi.
+3. Biarkan aplikasi ini terbuka. Unduhan yang diklik di peramban masuk ke sini.
+Buka folder ekstensi
+Salin brave://extensions
+Unduh file
+File
+Ukuran
+Dari
+Tidak diketahui
+Membaca...
+{} gambar: {}
+Tutup
+Tambah ke antrean
+Unduh torrent
+Unduh gambar
+Pilihan unduhan
+Memeriksa apakah ini gambar...
+File di halaman ini
+Unduh hanya file yang Anda percaya.
+Lainnya
+Buka file
+Hentikan dulu dan simpan yang sudah masuk
+Lanjutkan dari tempat berhenti
+Hapus dari daftar (file tetap ada)
+Cari unduhan
+Belum ada unduhan.
+Unduhan tidak ditemukan.
+Nama
+Status
+Kemajuan
+1 item
+{} item
+{}, total {}
+Pukul {}
+Kosongkan daftar unduhan?
+File yang sudah diunduh tetap ada.
+Hapus unduhan ini?
+Akan masuk ke Recycle Bin.
+Untuk MP3 dan audio lain
+Tanpa penurunan mutu
+Hanya jika diubah
+Simpan setelan
+Setelan disimpan.
+Perbarui pengunduh
+Klik dan ketik batasnya. 1024 KB/s sama dengan 1 MB/s.
+Klik dan ketik berapa file sekaligus
+Kustom
+fps asli
+Tempel tautan dulu.
+Bukan tautan web atau magnet:
+Story Instagram perlu login.\n\nMasuk ke Instagram di Firefox, lalu pilih "firefox" di Login. Atau pilih "file cookies.txt".
+Ini folder unduhan Anda, jadi tidak dihapus.
+Tidak bisa menghapus file:
+Tidak bisa menyimpan setelan:
+Tidak bisa menyimpan daftar unduhan:
+Memulai...
+Memotong klip, mungkin agak lama...
+Mencari peer...
+Memeriksa yang sudah ada...
+Mengubah ke 30 fps...
+Pilih file torrent
+File torrent
+Selesai: ada kesalahan saat mengunduh.
+Pemeriksaan pembaruan selesai.
+Pembaruan gagal.

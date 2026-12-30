@@ -30,7 +30,8 @@
 
 - **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
 - **Videos from other web pages**: if a site is not recognised, the app looks for the video inside the page
-- **Choose the quality**, frame rate, or just a clip of a video
+- **Choose the quality**, frame rate, or just a clip of a video (type the times into 00:00 boxes)
+- **Your language**: 15 under **Settings**, including Tamil, Hindi, Telugu, Malayalam and Kannada
 - **Photos** from Instagram and other websites
 - **Faster downloads**: each one is split into 16 parts, with pause and resume
 - **Torrents** from a magnet link or a `.torrent` file

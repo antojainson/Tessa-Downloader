@@ -12,6 +12,7 @@ mod theme;
 mod torrent;
 mod views;
 mod web;
+mod words;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -25,6 +26,7 @@ use eframe::egui;
 use engine::{Event, Extras, Format, Fps, Quality, Settings};
 use history::{Item, Status};
 use views::View;
+use words::{fill, tr};
 
 const LOGINS: [&str; 6] = ["None", "cookies.txt file", "firefox", "chrome", "edge", "brave"];
 
@@ -39,8 +41,8 @@ const PARTS: [u32; 5] = [1, 4, 8, 16, 32];
 fn parts_label(parts: u32) -> String {
     match parts {
         // One connection, the way a browser downloads.
-        1 => "Normal".to_string(),
-        parts => format!("{parts} parts"),
+        1 => tr("Normal").to_string(),
+        parts => fill("{} parts", &[&parts.to_string()]),
     }
 }
 
@@ -54,9 +56,9 @@ const MOST_AT_ONCE: u32 = 50;
 
 fn at_once_label(count: u32) -> String {
     match count {
-        0 => "No queue (all)".to_string(),
-        1 => "1 file".to_string(),
-        count => format!("{count} files"),
+        0 => tr("No queue (all)").to_string(),
+        1 => tr("1 file").to_string(),
+        count => fill("{} files", &[&count.to_string()]),
     }
 }
 
@@ -67,9 +69,87 @@ const MOST_SPEED: u32 = 1_000_000;
 
 fn speed_label(kilobytes: u32) -> String {
     match kilobytes {
-        0 => "No limit".to_string(),
+        0 => tr("No limit").to_string(),
         1..1024 => format!("{kilobytes} KB/s"),
         _ => format!("{} MB/s", kilobytes / 1024),
+    }
+}
+
+/// A format's name in the drop-down, such as "MP4 (video)".
+fn format_label(format: Format) -> String {
+    let kind = if format.is_audio() { "audio only" } else { "video" };
+    format!("{} ({})", format.extension().to_uppercase(), tr(kind))
+}
+
+/// "None" and "cookies.txt file" are translated; browsers keep their names.
+fn login_label(login: &str) -> &str {
+    tr(login)
+}
+
+/// What a 00:00 box shows for the digits typed into it: 013 is 01:30.
+fn clip_text(digits: &str) -> String {
+    if digits.is_empty() {
+        return String::new();
+    }
+    let full = format!("{digits:0<4}");
+    format!("{}:{}", &full[..2], &full[2..])
+}
+
+/// Adds the digits in `text`, up to the four a 00:00 box holds.
+fn type_digits(digits: &mut String, text: &str) {
+    for digit in text.chars().filter(char::is_ascii_digit) {
+        if digits.len() < 4 {
+            digits.push(digit);
+        }
+    }
+}
+
+/// A 00:00 box. Typed digits fill it from the left, and backspace gives a 0 back.
+fn time_box(ui: &mut egui::Ui, salt: &str, digits: &mut String) {
+    let id = egui::Id::unique(salt);
+    let selected = egui::TextEdit::load_state(ui.ctx(), id)
+        .and_then(|state| state.cursor.char_range())
+        .is_some_and(|range| range.primary.index != range.secondary.index);
+    if ui.memory(|memory| memory.has_focus(id)) {
+        // Typing over a selection starts again.
+        let mut replace = selected;
+        // The keys are taken here, so the box itself never edits its text.
+        ui.input_mut(|input| {
+            input.events.retain(|event| match event {
+                egui::Event::Text(text) | egui::Event::Paste(text) => {
+                    if std::mem::take(&mut replace) {
+                        digits.clear();
+                    }
+                    type_digits(digits, text);
+                    false
+                }
+                egui::Event::Key { key: egui::Key::Backspace | egui::Key::Delete, pressed: true, .. } => {
+                    if std::mem::take(&mut replace) {
+                        digits.clear();
+                    }
+                    digits.pop();
+                    false
+                }
+                egui::Event::Cut => {
+                    digits.clear();
+                    false
+                }
+                _ => true,
+            });
+        });
+    }
+    let mut shown = clip_text(digits);
+    // The cursor stays just after the last typed digit, past the colon.
+    let at = digits.len() + usize::from(digits.len() >= 2);
+    let mut output = egui::TextEdit::singleline(&mut shown)
+        .id(id)
+        .hint_text("00:00")
+        .desired_width(60.0)
+        .show(ui);
+    if output.response.has_focus() && !selected {
+        let cursor = egui::text::CCursor::new(at);
+        output.state.cursor.set_char_range(Some(egui::text::CCursorRange::one(cursor)));
+        output.state.store(ui.ctx(), id);
     }
 }
 
@@ -132,6 +212,8 @@ struct App {
     start_at: String,
     theme: &'static str,
     applied_theme: &'static str,
+    /// The language whose fonts are loaded.
+    font_language: &'static str,
     /// Files found on a web page, waiting to be picked.
     found: Vec<String>,
     /// The pop-up with the download options.
@@ -212,6 +294,7 @@ impl App {
             start_at: String::new(),
             theme: theme::PALETTES[0].name,
             applied_theme: theme::PALETTES[0].name,
+            font_language: "",
             found: Vec::new(),
             options_open: false,
             warning: None,
@@ -257,7 +340,7 @@ impl App {
 
     fn preferences(&self) -> String {
         format!(
-            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nsplit={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\n",
+            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nsplit={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\n",
             self.folder,
             self.format.extension(),
             self.quality.label(),
@@ -270,7 +353,8 @@ impl App {
             self.extras.skip_sponsors,
             self.playlist,
             self.extras.audio_kbps,
-            self.at_once
+            self.at_once,
+            words::chosen().code
         )
     }
 
@@ -328,6 +412,7 @@ impl App {
                         self.login = login;
                     }
                 }
+                "language" => words::choose(value),
                 _ => {}
             }
         }
@@ -346,7 +431,7 @@ impl App {
             return;
         }
         if let Err(error) = std::fs::write(platform::saved(&self.tools, "settings.txt"), &current) {
-            self.warn(&format!("Could not save the settings:\n{error}"));
+            self.warn(&format!("{}\n{error}", tr("Could not save the settings:")));
         }
         // Remembered even after an error, so it is not retried every frame.
         self.saved_preferences = current;
@@ -360,13 +445,14 @@ impl App {
                 self.saved_preferences = current.clone();
                 self.confirmed_preferences = current;
             }
-            Err(error) => self.warn(&format!("Could not save the settings:\n{error}")),
+            Err(error) => self.warn(&format!("{}\n{error}", tr("Could not save the settings:"))),
         }
     }
 
     /// Shows a message in a pop-up.
     fn warn(&mut self, message: &str) {
-        self.warning = Some(message.to_string());
+        // A message with a name or an error in it is translated where it is put together.
+        self.warning = Some(tr(message).to_string());
     }
 
     fn start(&mut self, ctx: &egui::Context) -> bool {
@@ -376,7 +462,7 @@ impl App {
         }
         let urls = vec![self.link.clone()];
         if let Some(bad) = urls.iter().find(|url| !engine::can_download(url)) {
-            self.warn(&format!("Not a web or magnet link:\n{bad}"));
+            self.warn(&format!("{}\n{bad}", tr("Not a web or magnet link:")));
             return false;
         }
         if self.login == "None" && urls.iter().any(|url| engine::is_story(url)) {
@@ -389,11 +475,11 @@ impl App {
         // Torrents have no clip and no login.
         let torrent = engine::is_torrent(&self.link);
         let (from, to) = if self.picture || torrent {
-            ("", "")
+            (String::new(), String::new())
         } else {
-            (self.clip_start.as_str(), self.clip_end.as_str())
+            (clip_text(&self.clip_start), clip_text(&self.clip_end))
         };
-        let clip = match engine::parse_clip(from, to) {
+        let clip = match engine::parse_clip(&from, &to) {
             Ok(clip) => clip,
             Err(message) => {
                 self.warn(&message);
@@ -402,8 +488,9 @@ impl App {
         };
         let not_before = match schedule::start_time(&self.start_at) {
             Ok(time) => time,
-            Err(message) => {
-                self.warn(&message);
+            Err(_) => {
+                let message = "{} is not a time. Use 24-hour hh:mm, such as 23:30.";
+                self.warn(&fill(message, &[self.start_at.trim()]));
                 return false;
             }
         };
@@ -593,7 +680,7 @@ impl App {
         }
         match trash::delete(&path) {
             Ok(()) => self.forget(id),
-            Err(error) => self.warn(&format!("Could not delete the file:\n{error}")),
+            Err(error) => self.warn(&format!("{}\n{error}", tr("Could not delete the file:"))),
         }
     }
 
@@ -712,7 +799,7 @@ impl App {
 
     fn save(&mut self) {
         if let Err(error) = history::save(&platform::saved(&self.tools, "history.tsv"), &self.items) {
-            self.warn(&format!("Could not save the download list:\n{error}"));
+            self.warn(&format!("{}\n{error}", tr("Could not save the download list:")));
         }
     }
 
@@ -768,7 +855,7 @@ impl App {
     fn speed_box(&mut self, ui: &mut egui::Ui, salt: &str, width: f32) {
         ui.horizontal(|ui| {
             let shown = if self.custom_speed {
-                "Custom".to_string()
+                tr("Custom").to_string()
             } else {
                 speed_label(self.extras.speed_limit)
             };
@@ -784,7 +871,7 @@ impl App {
                             self.custom_speed = false;
                         }
                     }
-                    if ui.selectable_label(self.custom_speed, "Custom").clicked() {
+                    if ui.selectable_label(self.custom_speed, tr("Custom")).clicked() {
                         self.custom_speed = true;
                         if self.extras.speed_limit == 0 {
                             self.extras.speed_limit = 1024;
@@ -797,7 +884,7 @@ impl App {
                     .range(1..=MOST_SPEED)
                     .speed(10.0)
                     .suffix(" KB/s");
-                ui.add(number).on_hover_text("Click and type the limit. 1024 KB/s is 1 MB/s.");
+                ui.add(number).on_hover_text(tr("Click and type the limit. 1024 KB/s is 1 MB/s."));
             }
         });
     }
@@ -806,7 +893,7 @@ impl App {
     fn at_once_box(&mut self, ui: &mut egui::Ui, salt: &str) {
         ui.horizontal(|ui| {
             let shown = if self.custom_at_once {
-                "Custom".to_string()
+                tr("Custom").to_string()
             } else {
                 at_once_label(self.at_once)
             };
@@ -822,7 +909,7 @@ impl App {
                             self.custom_at_once = false;
                         }
                     }
-                    if ui.selectable_label(self.custom_at_once, "Custom").clicked() {
+                    if ui.selectable_label(self.custom_at_once, tr("Custom")).clicked() {
                         self.custom_at_once = true;
                         // Starts just past the listed numbers.
                         if AT_ONCE.contains(&self.at_once) {
@@ -833,7 +920,7 @@ impl App {
             if self.custom_at_once {
                 // Click to type a number, or drag it.
                 ui.add(egui::DragValue::new(&mut self.at_once).range(1..=MOST_AT_ONCE).speed(0.1))
-                    .on_hover_text("Click and type how many files at once");
+                    .on_hover_text(tr("Click and type how many files at once"));
             }
         });
     }
@@ -842,14 +929,14 @@ impl App {
     fn quality_box(&mut self, ui: &mut egui::Ui, salt: &str) {
         egui::ComboBox::from_id_salt(salt)
             .width(190.0)
-            .selected_text(self.quality.label_at(self.fps))
+            .selected_text(tr(&self.quality.label_at(self.fps)))
             // Tall enough for every choice without scrolling.
             .height(480.0)
             .show_ui(ui, |ui| {
                 for (quality, fps) in Quality::choices() {
                     let chosen = self.quality == quality && fps.is_none_or(|fps| self.fps == fps);
                     let label = quality.label_at(fps.unwrap_or(Fps::Original));
-                    if ui.selectable_label(chosen, label).clicked() {
+                    if ui.selectable_label(chosen, tr(&label)).clicked() {
                         self.quality = quality;
                         self.fps = fps.unwrap_or(self.fps);
                     }
@@ -860,7 +947,7 @@ impl App {
     /// The bitrate of an audio file. FLAC and WAV keep everything, so have none.
     fn audio_box(&mut self, ui: &mut egui::Ui, salt: &str) {
         if matches!(self.format, Format::Flac | Format::Wav) {
-            ui.label("Lossless");
+            ui.label(tr("Lossless"));
             return;
         }
         let label = |rate| format!("{rate} kbps");
@@ -878,7 +965,7 @@ impl App {
                 });
             // A site's own AAC or Opus audio is kept without converting.
             if self.format != Format::Mp3 {
-                ui.label(egui::RichText::new("Used only if converting").color(theme::muted()));
+                ui.label(egui::RichText::new(tr("Used only if converting")).color(theme::muted()));
             }
         });
     }
@@ -887,9 +974,9 @@ impl App {
     fn form(&mut self, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
             let heading = if self.view == View::Torrents {
-                "PASTE A MAGNET OR TORRENT LINK"
+                tr("PASTE A MAGNET OR TORRENT LINK")
             } else {
-                "PASTE YOUR LINK HERE"
+                tr("PASTE YOUR LINK HERE")
             };
             ui.label(egui::RichText::new(heading).size(22.0).strong());
         });
@@ -907,21 +994,21 @@ impl App {
             );
             // Torrents come from a link or from a file on this PC.
             if self.view == View::Torrents {
-                if glass::button(ui, true, large("Select .torrent file")).clicked()
+                if glass::button(ui, true, large(tr("Select .torrent file"))).clicked()
                     && let Some(path) = rfd::FileDialog::new()
-                        .set_title("Choose a torrent file")
-                        .add_filter("Torrent files", &["torrent"])
+                        .set_title(tr("Choose a torrent file"))
+                        .add_filter(tr("Torrent files"), &["torrent"])
                         .pick_file()
                 {
                     self.offer(path.to_string_lossy().into_owned());
                 }
                 return;
             }
-            if glass::button(ui, true, large("Paste")).clicked() {
+            if glass::button(ui, true, large(tr("Paste"))).clicked() {
                 ui.memory_mut(|memory| memory.request_focus(id));
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
             }
-            if glass::button(ui, true, large("Clear")).clicked() {
+            if glass::button(ui, true, large(tr("Clear"))).clicked() {
                 self.link.clear();
             }
         });
@@ -933,10 +1020,10 @@ impl App {
             .num_columns(2)
             .spacing([10.0, 10.0])
             .show(ui, |ui| {
-                ui.label("Save to");
+                ui.label(tr("Save to"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.folder).desired_width(330.0));
-                    if glass::button(ui, true, egui::Button::new("Browse")).clicked()
+                    if glass::button(ui, true, egui::Button::new(tr("Browse"))).clicked()
                         && let Some(path) = rfd::FileDialog::new().pick_folder()
                     {
                         self.folder = path.to_string_lossy().into_owned();
@@ -945,10 +1032,10 @@ impl App {
                 ui.end_row();
 
                 if engine::is_torrent(&self.link) {
-                    ui.label("Start at");
+                    ui.label(tr("Start at"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.start_at)
-                            .desired_width(60.0)
+                            .desired_width(70.0)
                             .hint_text("hh:mm"),
                     );
                     ui.end_row();
@@ -957,28 +1044,28 @@ impl App {
 
                 // A picture is saved as it is; only Instagram may want a login.
                 if self.picture {
-                    ui.label("Size");
+                    ui.label(tr("Size"));
                     ui.label(match self.sizes.as_slice() {
-                        [] if self.checking.is_some() => "Reading...".to_string(),
-                        [] => "Not known".to_string(),
+                        [] if self.checking.is_some() => tr("Reading...").to_string(),
+                        [] => tr("Not known").to_string(),
                         [size] => size.clone(),
-                        sizes => format!("{} pictures: {}", sizes.len(), sizes.join(", ")),
+                        sizes => fill("{} pictures: {}", &[&sizes.len().to_string(), &sizes.join(", ")]),
                     });
                     ui.end_row();
 
-                    ui.label("Login");
+                    ui.label(tr("Login"));
                     ui.horizontal(|ui| {
                         egui::ComboBox::from_id_salt("picture_login")
-                            .selected_text(self.login)
+                            .selected_text(login_label(self.login))
                             .show_ui(ui, |ui| {
                                 for login in LOGINS {
-                                    ui.selectable_value(&mut self.login, login, login);
+                                    ui.selectable_value(&mut self.login, login, login_label(login));
                                 }
                             });
-                        ui.label("Start at");
+                        ui.label(tr("Start at"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.start_at)
-                                .desired_width(60.0)
+                                .desired_width(70.0)
                                 .hint_text("hh:mm"),
                         );
                     });
@@ -986,22 +1073,22 @@ impl App {
                     return;
                 }
 
-                ui.label("Format");
+                ui.label(tr("Format"));
                 egui::ComboBox::from_id_salt("format")
-                    .selected_text(self.format.label())
+                    .selected_text(format_label(self.format))
                     .height(320.0)
                     .show_ui(ui, |ui| {
                         for format in Format::ALL {
-                            ui.selectable_value(&mut self.format, format, format.label());
+                            ui.selectable_value(&mut self.format, format, format_label(format));
                         }
                     });
                 ui.end_row();
 
                 if self.format.is_audio() {
-                    ui.label("Audio quality");
+                    ui.label(tr("Audio quality"));
                     self.audio_box(ui, "audio");
                 } else {
-                    ui.label("Quality");
+                    ui.label(tr("Quality"));
                     self.quality_box(ui, "quality");
                 }
                 ui.end_row();
@@ -1009,33 +1096,33 @@ impl App {
                 ui.label("");
                 ui.checkbox(
                     &mut self.playlist,
-                    "Download everything: whole playlist, or all pictures on a page",
+                    tr("Download everything: whole playlist, or all pictures on a page"),
                 );
                 ui.end_row();
 
-                ui.label("Clip");
+                ui.label(tr("Clip"));
                 ui.horizontal(|ui| {
-                    ui.label("Start");
-                    ui.add(egui::TextEdit::singleline(&mut self.clip_start).desired_width(70.0));
-                    ui.label("End");
-                    ui.add(egui::TextEdit::singleline(&mut self.clip_end).desired_width(70.0));
-                    ui.label("e.g. 1:30 (empty = full video)");
+                    ui.label(tr("Start"));
+                    time_box(ui, "clip_start", &mut self.clip_start);
+                    ui.label(tr("End"));
+                    time_box(ui, "clip_end", &mut self.clip_end);
+                    ui.label(tr("e.g. 01:30 (empty = full video)"));
                 });
                 ui.end_row();
 
-                ui.label("Login");
+                ui.label(tr("Login"));
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("login")
-                        .selected_text(self.login)
+                        .selected_text(login_label(self.login))
                         .show_ui(ui, |ui| {
                             for login in LOGINS {
-                                ui.selectable_value(&mut self.login, login, login);
+                                ui.selectable_value(&mut self.login, login, login_label(login));
                             }
                         });
-                    ui.label("Start at");
+                    ui.label(tr("Start at"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.start_at)
-                            .desired_width(60.0)
+                            .desired_width(70.0)
                             .hint_text("hh:mm"),
                     );
                 });
@@ -1055,7 +1142,7 @@ impl App {
         let id = ui.scope_id().with("advanced_open");
         let mut open: bool = ui.data(|data| data.get_temp(id)).unwrap_or(false);
         let arrow = if open { "\u{25bc}" } else { "\u{25ba}" };
-        let label = format!("{arrow}  Advanced");
+        let label = format!("{arrow}  {}", tr("Advanced"));
         let bar = theme::primary(&label)
             .right_text("")
             .min_size(egui::vec2(ui.available_width(), 34.0));
@@ -1075,7 +1162,7 @@ impl App {
             .spacing([10.0, 10.0])
             .show(ui, |ui| {
                 if split {
-                    ui.label("Split");
+                    ui.label(tr("Split"));
                     egui::ComboBox::from_id_salt("parts")
                         .width(140.0)
                         .selected_text(parts_label(self.parts))
@@ -1087,7 +1174,7 @@ impl App {
                     ui.end_row();
                 }
 
-                ui.label("Download speed");
+                ui.label(tr("Download speed"));
                 self.speed_box(ui, "speed", 140.0);
                 ui.end_row();
             });
@@ -1174,9 +1261,27 @@ mod tests {
         first.parts = 16;
         first.extras = Extras { speed_limit: 1024, subtitles: true, chapters: true, skip_sponsors: true, audio_kbps: 320 };
         first.login = "firefox";
+        words::choose("ta");
         let mut second = App::new();
-        second.apply_preferences(&first.preferences());
-        assert_eq!(second.preferences(), first.preferences());
+        let saved = first.preferences();
+        words::choose("en");
+        second.apply_preferences(&saved);
+        assert_eq!(second.preferences(), saved);
+        words::choose("en");
+    }
+
+    #[test]
+    fn a_clip_time_fills_from_the_left() {
+        let mut digits = String::new();
+        assert_eq!(clip_text(&digits), "");
+        for (typed, shown) in [("0", "00:00"), ("1", "01:00"), ("3", "01:30"), ("5", "01:35")] {
+            type_digits(&mut digits, typed);
+            assert_eq!(clip_text(&digits), shown);
+        }
+        type_digits(&mut digits, "9");
+        assert_eq!(digits, "0135");
+        digits.pop();
+        assert_eq!(clip_text(&digits), "01:30");
     }
 
     /// Stands in for a running download, so that nothing is really started.
@@ -1473,6 +1578,35 @@ mod tests {
 
         frame(&ctx, &mut app, egui::Event::Paste("https://youtu.be/b".into()));
         assert_eq!(app.link, "https://youtu.be/b");
+    }
+
+    #[test]
+    fn a_clip_box_takes_digits_from_the_keyboard() {
+        let ctx = egui::Context::default();
+        let mut digits = String::new();
+        let mut send = |events: Vec<egui::Event>, digits: &mut String| {
+            let input = egui::RawInput { events, ..Default::default() };
+            let mut output = ctx.run_ui(input, |ui| time_box(ui, "box", digits));
+            output.textures_delta.clear();
+        };
+        send(Vec::new(), &mut digits);
+        ctx.memory_mut(|memory| memory.request_focus(egui::Id::unique("box")));
+        send(Vec::new(), &mut digits);
+        for typed in ["0", "1", "x", "3"] {
+            send(vec![egui::Event::Text(typed.into())], &mut digits);
+        }
+        assert_eq!(clip_text(&digits), "01:30");
+        let backspace = egui::Event::Key {
+            key: egui::Key::Backspace,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        send(vec![backspace], &mut digits);
+        assert_eq!(clip_text(&digits), "01:00");
+        send(vec![egui::Event::Paste("45 minutes".into())], &mut digits);
+        assert_eq!(clip_text(&digits), "01:45");
     }
 
     /// Three real downloads at once must all finish. Needs TOOLS_DIR and OUT_DIR_TEST.

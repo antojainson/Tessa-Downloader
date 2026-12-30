@@ -1,0 +1,72 @@
+Link to download
+Browser
+Download from your browser
+Cannot listen for the extension. Is another copy of the app open?
+The extension is connected.
+Waiting for the extension. Nothing received yet.
+1. In Brave, open brave://extensions and turn on Developer mode (top right).
+2. Click "Load unpacked" and choose the extension folder.
+3. Keep this app open. Downloads you click in the browser arrive here.
+Open extension folder
+Copy brave://extensions
+Download file
+File
+Size
+From
+Not known
+Reading...
+{} pictures: {}
+Close
+Add to queue
+Download torrent
+Download picture
+Download options
+Checking whether this is a picture...
+Files on this page
+Download only the files you trust.
+More
+Open the file
+Stop for now and keep what has arrived
+Carry on from where it stopped
+Remove from the list (the file is kept)
+Search downloads
+No downloads yet.
+No downloads found.
+Name
+Status
+Progress
+1 item
+{} items
+{}, {} total
+At {}
+Clear the download list?
+Downloaded files are kept.
+Delete this download?
+It goes to the Recycle Bin.
+For MP3 and other audio
+Lossless
+Used only if converting
+Save settings
+Settings saved.
+Update downloader
+Click and type the limit. 1024 KB/s is 1 MB/s.
+Click and type how many files at once
+Custom
+Original fps
+Paste a link first.
+Not a web or magnet link:
+Instagram stories need a login.\n\nSign in to Instagram in Firefox, then choose "firefox" under Login. Or choose "cookies.txt file".
+This is your downloads folder, so it was not deleted.
+Could not delete the file:
+Could not save the settings:
+Could not save the download list:
+Starting...
+Cutting clip, this can take a while...
+Finding peers...
+Checking what is already here...
+Converting to 30 fps...
+Choose a torrent file
+Torrent files
+Finished: the download had errors.
+Update check finished.
+Update failed.

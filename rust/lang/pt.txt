@@ -1,0 +1,72 @@
+Baixar
+Navegador
+Baixe pelo seu navegador
+Não dá para ouvir a extensão. Há outra cópia do app aberta?
+A extensão está conectada.
+Aguardando a extensão. Nada recebido ainda.
+1. No Brave, abra brave://extensions e ative o modo de desenvolvedor (canto superior direito).
+2. Clique em "Load unpacked" e escolha a pasta da extensão.
+3. Deixe este app aberto. Os downloads clicados no navegador chegam aqui.
+Abrir pasta da extensão
+Copiar brave://extensions
+Baixar arquivo
+Arquivo
+Tamanho
+De
+Desconhecido
+Lendo...
+{} imagens: {}
+Fechar
+Adicionar à fila
+Baixar torrent
+Baixar imagem
+Opções de download
+Verificando se é uma imagem...
+Arquivos nesta página
+Baixe só arquivos em que você confia.
+Mais
+Abrir o arquivo
+Parar por agora e manter o que chegou
+Continuar de onde parou
+Remover da lista (o arquivo fica)
+Buscar downloads
+Nenhum download ainda.
+Nenhum download encontrado.
+Nome
+Estado
+Progresso
+1 item
+{} itens
+{}, {} no total
+Às {}
+Limpar a lista de downloads?
+Os arquivos baixados são mantidos.
+Excluir este download?
+Vai para a Lixeira.
+Para MP3 e outros áudios
+Sem perdas
+Só se converter
+Salvar ajustes
+Ajustes salvos.
+Atualizar baixador
+Clique e digite o limite. 1024 KB/s é 1 MB/s.
+Clique e digite quantos arquivos por vez
+Personalizado
+fps original
+Cole um link primeiro.
+Não é um link web ou magnet:
+Stories do Instagram exigem login.\n\nEntre no Instagram pelo Firefox e escolha "firefox" em Login. Ou escolha "arquivo cookies.txt".
+Esta é sua pasta de downloads, então não foi excluída.
+Não foi possível excluir o arquivo:
+Não foi possível salvar os ajustes:
+Não foi possível salvar a lista de downloads:
+Iniciando...
+Cortando o clipe, pode demorar um pouco...
+Procurando pares...
+Verificando o que já existe...
+Convertendo para 30 fps...
+Escolha um arquivo torrent
+Arquivos torrent
+Concluído: o download teve erros.
+Verificação de atualização concluída.
+A atualização falhou.

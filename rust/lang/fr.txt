@@ -1,0 +1,72 @@
+Télécharger
+Navigateur
+Téléchargez depuis votre navigateur
+Impossible d'écouter l'extension. Une autre copie de l'application est-elle ouverte ?
+L'extension est connectée.
+En attente de l'extension. Rien reçu pour l'instant.
+1. Dans Brave, ouvrez brave://extensions et activez le mode développeur (en haut à droite).
+2. Cliquez sur « Load unpacked » et choisissez le dossier de l'extension.
+3. Gardez cette application ouverte. Les téléchargements cliqués dans le navigateur arrivent ici.
+Ouvrir le dossier de l'extension
+Copier brave://extensions
+Télécharger le fichier
+Fichier
+Taille
+Depuis
+Inconnue
+Lecture...
+{} images : {}
+Fermer
+Mettre en file
+Télécharger le torrent
+Télécharger l'image
+Options de téléchargement
+Vérification : est-ce une image ?...
+Fichiers de cette page
+Ne téléchargez que les fichiers de confiance.
+Plus
+Ouvrir le fichier
+Arrêter pour l'instant et garder ce qui est arrivé
+Reprendre là où il s'est arrêté
+Retirer de la liste (le fichier est conservé)
+Rechercher
+Aucun téléchargement pour l'instant.
+Aucun téléchargement trouvé.
+Nom
+État
+Progression
+1 élément
+{} éléments
+{}, {} au total
+À {}
+Vider la liste des téléchargements ?
+Les fichiers téléchargés sont conservés.
+Supprimer ce téléchargement ?
+Il va dans la corbeille.
+Pour MP3 et autres audios
+Sans perte
+Seulement si conversion
+Enregistrer
+Réglages enregistrés.
+Mettre à jour le téléchargeur
+Cliquez et tapez la limite. 1024 Ko/s font 1 Mo/s.
+Cliquez et tapez le nombre de fichiers à la fois
+Personnalisé
+fps d'origine
+Collez d'abord un lien.
+Ce n'est pas un lien web ou magnet :
+Les stories Instagram demandent une connexion.\n\nConnectez-vous à Instagram dans Firefox, puis choisissez « firefox » sous Connexion. Ou choisissez « fichier cookies.txt ».
+C'est votre dossier de téléchargements, il n'a pas été supprimé.
+Impossible de supprimer le fichier :
+Impossible d'enregistrer les réglages :
+Impossible d'enregistrer la liste :
+Démarrage...
+Découpage du clip, cela peut prendre du temps...
+Recherche de pairs...
+Vérification de ce qui est déjà là...
+Conversion en 30 fps...
+Choisir un fichier torrent
+Fichiers torrent
+Terminé : le téléchargement a eu des erreurs.
+Recherche de mise à jour terminée.
+La mise à jour a échoué.
