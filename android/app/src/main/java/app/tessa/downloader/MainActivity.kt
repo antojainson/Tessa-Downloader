@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             // The PC sidebar's tint, laid along the bottom.
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(55, 52, 88), Color.rgb(36, 36, 52), Color.rgb(26, 43, 46)),
+                intArrayOf(Color.rgb(50, 70, 34), Color.rgb(34, 44, 28), Color.rgb(32, 49, 23)),
             ).apply {
                 cornerRadius = look.dp(16).toFloat()
                 setStroke(look.dp(1), look.white(34))

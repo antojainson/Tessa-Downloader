@@ -92,7 +92,8 @@ object Motion {
             val (x, y) = at(done)
             paint.color = colour
             canvas.drawCircle(x, y, 17 * dp, paint)
-            paint.color = Color.WHITE
+            // Dark, as white is hard to see on the logo's green.
+            paint.color = Color.rgb(14, 22, 8)
             paint.strokeWidth = 2.4f * dp
             paint.strokeCap = Paint.Cap.ROUND
             fun line(a: Float, b: Float, c: Float, d: Float) =

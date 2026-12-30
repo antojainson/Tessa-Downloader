@@ -23,11 +23,13 @@ import app.tessa.downloader.Words.tr
 
 /** The PC app's colours, font and controls. */
 class Look(val context: Context) {
-    val accent = Color.rgb(99, 102, 241)
-    val highlight = Color.rgb(129, 140, 248)
-    val text = Color.rgb(230, 231, 236)
-    val muted = Color.rgb(174, 177, 194)
-    val green = Color.rgb(64, 206, 136)
+    val accent = Color.rgb(126, 186, 58)
+    /** Words on the accent: white is hard to read on the logo's green. */
+    val onAccent = Color.rgb(14, 22, 8)
+    val highlight = Color.rgb(156, 210, 92)
+    val text = Color.rgb(232, 236, 229)
+    val muted = Color.rgb(172, 184, 164)
+    val green = Color.rgb(134, 198, 62)
     val red = Color.rgb(255, 122, 128)
     private val font: Typeface = context.resources.getFont(R.font.inter)
 
@@ -68,7 +70,7 @@ class Look(val context: Context) {
     fun button(words: String, primary: Boolean = false, press: () -> Unit) = label(words, 14f).apply {
         gravity = Gravity.CENTER
         if (primary) {
-            setTextColor(Color.WHITE)
+            setTextColor(onAccent)
             setTypeface(font, Typeface.BOLD)
         }
         val fill: Drawable = if (primary) box(8, accent, accent) else box(8, white(20))
@@ -249,7 +251,7 @@ class Look(val context: Context) {
             canvas.restore()
             if (badge.isNotEmpty()) {
                 paint.style = Paint.Style.FILL
-                paint.color = Color.rgb(64, 206, 136)
+                paint.color = Color.rgb(134, 198, 62)
                 val x = width / 2f + 9 * unit
                 val count = badge.trim()
                 canvas.drawCircle(x, 5 * unit, if (count.isEmpty()) 3 * unit else 5 * unit, paint)

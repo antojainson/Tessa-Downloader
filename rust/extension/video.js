@@ -9,7 +9,7 @@
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = `button{position:fixed;z-index:2147483647;font:600 12px "Segoe UI",sans-serif;
-    color:#fff;background:#6366f1;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;
+    color:#0e1608;background:#7eba3a;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;
     box-shadow:0 2px 8px #0008;opacity:.92}button:hover{opacity:1}`;
   root.append(style);
 

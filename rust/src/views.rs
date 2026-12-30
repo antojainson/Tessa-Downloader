@@ -413,11 +413,11 @@ impl App {
             ui.ctx().load_texture("discord", pixels, options)
         }).clone();
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            let image = egui::Image::new((icon.id(), vec2(20.0, 20.0)));
-            let text = RichText::new("Discord").color(egui::Color32::WHITE).strong();
-            // Discord's own colour.
+            // The white mark, darkened like the words beside it.
+            let image = egui::Image::new((icon.id(), vec2(20.0, 20.0))).tint(theme::ON_ACCENT);
+            let text = RichText::new("Discord").color(theme::ON_ACCENT).strong();
             let button = egui::Button::image_and_text(image, text)
-                .fill(egui::Color32::from_rgb(88, 101, 242))
+                .fill(theme::accent())
                 .min_size(vec2(ui.available_width(), 34.0));
             if glass::button(ui, true, button).on_hover_text(DISCORD).clicked() {
                 // Opens in the default browser.
@@ -751,7 +751,7 @@ impl App {
             let middle = at(done);
             painter.circle_filled(middle, 14.0, theme::highlight());
             // A download arrow, drawn as the font may not have one.
-            let line = egui::Stroke::new(2.0, egui::Color32::WHITE);
+            let line = egui::Stroke::new(2.0, theme::ON_ACCENT);
             let point = |x: f32, y: f32| middle + vec2(x, y);
             painter.line_segment([point(0.0, -6.0), point(0.0, 3.0)], line);
             painter.line_segment([point(-4.0, -1.0), point(0.0, 3.0)], line);

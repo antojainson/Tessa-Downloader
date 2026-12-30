@@ -50,7 +50,7 @@ async function post(path, body) {
 
 function badge(ok) {
   chrome.action.setBadgeText({ text: ok ? "OK" : "!" });
-  chrome.action.setBadgeBackgroundColor({ color: ok ? "#2fa870" : "#d0454c" });
+  chrome.action.setBadgeBackgroundColor({ color: ok ? "#7eba3a" : "#d0454c" });
   setTimeout(() => chrome.action.setBadgeText({ text: "" }), 3000);
 }
 
