@@ -77,7 +77,7 @@ The Linux and Mac versions are new. They pass the automated tests but have not b
 
 For torrents, open the **Torrents** page and paste a magnet link or select a `.torrent` file.
 
-**Slow download?** Very high quality makes very large files, so choose 1080p or lower to finish sooner. Under **Advanced** you can change how many parts a download is split into, or set a speed limit. Your internet connection and the site you download from also limit the speed.
+**Slow download?** Very high quality makes very large files, so choose 1080p or lower to finish sooner. To change the number of parts or set a speed limit, open **Advanced** under a pasted file or torrent link; on Android, this is also in **Settings**. Your internet connection and the site you download from also limit the speed.
 
 Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Update downloader**.
 
