@@ -1,0 +1,99 @@
+Unduh
+Torrent
+Unduhan
+Setelan
+SETELAN
+Disimpan otomatis dan dipakai untuk unduhan berikutnya.
+TEMPEL TAUTAN DI SINI
+TEMPEL TAUTAN MAGNET ATAU TORRENT
+Tempel
+Hapus
+Pilih berkas .torrent
+Gambar
+Format
+Kualitas
+Kualitas audio
+Unduh semua: seluruh playlist, atau semua gambar di halaman
+Klip
+Awal
+Akhir
+mis. 1:30 (kosong = video penuh)
+Mulai pukul
+Login
+Bagian
+Sekaligus
+Batas
+Kecepatan
+Lanjutan
+Cari
+Buka
+Jeda
+Lanjut
+Ulangi
+Antre
+Mengunduh
+Dijeda
+Selesai
+Gagal
+Dibatalkan
+Buka halaman sumber
+Hapus
+Batal
+OK
+Hapus {}?
+Simpan ke
+Jelajahi
+Pakai Download/Tessa
+Penyimpanan ponsel
+Video dan audio
+Kecepatan
+Tambahan video
+Tambah subtitle Inggris
+Tambah bab
+Buang bagian sponsor (YouTube)
+Pilih berkas cookies.txt
+Hanya untuk video dan story pribadi.
+Periksa pembaruan
+Kosongkan daftar
+Kosongkan daftar? Berkas Anda tetap ada.
+Bahasa
+video
+audio saja
+Terbaik
+Normal
+{} bagian
+Tanpa antrean (semua)
+1 berkas
+{} berkas
+Tanpa batas
+Tidak ada
+berkas cookies.txt
+Kustom…
+Kustom ({})
+sisa {} dtk
+sisa {} mnt {} dtk
+sisa {} j {} mnt
+Tempel tautan dulu
+Tidak ada tautan untuk ditempel
+Waktu akhir harus setelah waktu awal.
+Story Instagram perlu login. Pilih berkas cookies.txt di Login.
+Tempel tautan magnet atau tautan berkas .torrent
+Tidak ada aplikasi untuk membuka berkas ini
+Tidak ada peramban untuk membuka ini
+Unduhan ini tidak punya halaman web
+Tunggu sampai unduhan selesai
+Memeriksa pembaruan…
+Sudah versi terbaru
+Pengunduh diperbarui
+Pembaruan gagal. Periksa koneksi internet.
+Ponsel ini tidak punya pemilih berkas
+Itu bukan berkas .torrent
+Berkas cookies disimpan
+Itu bukan berkas cookies.txt
+Berkas tidak bisa dibaca
+Berkas torrent
+Memperbarui pengunduh…
+Menyimpan…
+Tidak ada yang diunduh
+Galat tidak dikenal
+{} bukan waktu. Gunakan hh:mm 24 jam, seperti 23:30.

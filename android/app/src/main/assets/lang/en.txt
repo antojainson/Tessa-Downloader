@@ -1,0 +1,99 @@
+Download
+Torrents
+Downloads
+Settings
+SETTINGS
+Saved automatically and used for your next downloads.
+PASTE YOUR LINK HERE
+PASTE A MAGNET OR TORRENT LINK
+Paste
+Clear
+Select .torrent file
+Picture
+Format
+Quality
+Audio quality
+Download everything: whole playlist, or all pictures on a page
+Clip
+Start
+End
+e.g. 1:30 (empty = full video)
+Start at
+Login
+Split
+At a time
+Speed limit
+Download speed
+Advanced
+Search
+Open
+Pause
+Resume
+Retry
+Queued
+Downloading
+Paused
+Completed
+Failed
+Cancelled
+Open source page
+Delete
+Cancel
+OK
+Delete {}?
+Save to
+Browse
+Use Download/Tessa
+Phone storage
+Video and audio
+Speed
+Video extras
+Add English subtitles
+Add chapters
+Cut out sponsor parts (YouTube)
+Choose cookies.txt file
+Only for private videos and stories.
+Check for update
+Clear download list
+Clear the list? Your files are kept.
+Language
+video
+audio only
+Best available
+Normal
+{} parts
+No queue (all)
+1 file
+{} files
+No limit
+None
+cookies.txt file
+Custom…
+Custom ({})
+{} sec left
+{} min {} sec left
+{} h {} min left
+Paste a link first
+There is no link to paste
+The end time must be later than the start time.
+Instagram stories need a login. Choose a cookies.txt file under Login.
+Paste a magnet link or a link to a .torrent file
+No app can open this file
+No browser can open this
+This download has no web page
+Wait for the downloads to finish first
+Checking for updates…
+Already up to date
+Downloader updated
+Update failed. Check your internet connection.
+No file picker on this phone
+That is not a .torrent file
+Cookies file saved
+That is not a cookies.txt file
+Could not read that file
+Torrent file
+Updating the downloader…
+Saving…
+Nothing was downloaded
+Unknown error
+{} is not a time. Use 24-hour hh:mm, such as 23:30.

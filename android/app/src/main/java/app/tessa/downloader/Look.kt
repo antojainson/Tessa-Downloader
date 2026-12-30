@@ -19,6 +19,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.tessa.downloader.Words.tr
 
 /** The PC app's colours, font and controls. */
 class Look(val context: Context) {
@@ -36,7 +37,7 @@ class Look(val context: Context) {
 
     fun wide(top: Int = 0) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
 
-    fun share(left: Int = 0) = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = dp(left) }
+    fun share(left: Int = 0) = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(left) }
 
     fun glass(radius: Int, tint: Int = Color.WHITE, top: Int = 34, bottom: Int = 14) =
         Glass(dp(radius).toFloat(), dp(1).toFloat() * 1.2f, tint, top, bottom)
@@ -52,7 +53,7 @@ class Look(val context: Context) {
     }
 
     fun label(words: String, size: Float = 14f, colour: Int = text) = TextView(context).apply {
-        this.text = words
+        this.text = tr(words)
         textSize = size
         setTextColor(colour)
         typeface = font
@@ -80,7 +81,7 @@ class Look(val context: Context) {
 
     fun input(hint: String, value: String = "", change: (String) -> Unit = {}) = EditText(context).apply {
         setText(value)
-        this.hint = hint
+        this.hint = tr(hint)
         textSize = 14f
         typeface = font
         setTextColor(this@Look.text)
@@ -97,7 +98,7 @@ class Look(val context: Context) {
     }
 
     fun tick(words: String, on: Boolean, change: (Boolean) -> Unit) = CheckBox(context).apply {
-        text = words
+        text = tr(words)
         textSize = 14f
         typeface = font
         setTextColor(this@Look.text)
@@ -108,11 +109,11 @@ class Look(val context: Context) {
 
     /** A drop-down box. */
     fun <T> choice(values: List<T>, now: T, name: (T) -> String, pick: (T) -> Unit): TextView {
-        val box = button(name(now) + "  ▾") {}
+        val box = button(tr(name(now)) + "  ▾") {}
         box.setOnClickListener {
             AlertDialog.Builder(context)
-                .setItems(values.map(name).toTypedArray()) { _, index ->
-                    box.text = name(values[index]) + "  ▾"
+                .setItems(values.map { tr(name(it)) }.toTypedArray()) { _, index ->
+                    box.text = tr(name(values[index])) + "  ▾"
                     pick(values[index])
                 }.show()
         }
@@ -121,13 +122,13 @@ class Look(val context: Context) {
 
     /** A drop-down of numbers which also takes one typed in. */
     fun number(values: List<Int>, now: Int, most: Int, unit: String, name: (Int) -> String, pick: (Int) -> Unit): TextView {
-        val box = button(name(now) + "  ▾") {}
+        val box = button(tr(name(now)) + "  ▾") {}
         fun take(value: Int) {
-            box.text = name(value) + "  ▾"
+            box.text = tr(name(value)) + "  ▾"
             pick(value)
         }
         box.setOnClickListener {
-            val names = values.map(name) + "Custom…"
+            val names = values.map { tr(name(it)) } + tr("Custom…")
             AlertDialog.Builder(context).setItems(names.toTypedArray()) { _, index ->
                 if (index < values.size) {
                     take(values[index])
@@ -136,11 +137,11 @@ class Look(val context: Context) {
                         inputType = InputType.TYPE_CLASS_NUMBER
                         hint = unit
                     }
-                    AlertDialog.Builder(context).setTitle("Custom ($unit)").setView(typed)
-                        .setPositiveButton("OK") { _, _ ->
+                    AlertDialog.Builder(context).setTitle(tr("Custom ({})", unit)).setView(typed)
+                        .setPositiveButton(tr("OK")) { _, _ ->
                             typed.text.toString().toIntOrNull()?.takeIf { it in 1..most }?.let(::take)
                         }
-                        .setNegativeButton("Cancel", null).show()
+                        .setNegativeButton(tr("Cancel"), null).show()
                 }
             }.show()
         }
@@ -150,7 +151,7 @@ class Look(val context: Context) {
     /** A name on the left and its control on the right. */
     fun row(name: String, control: View) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(label(name), LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
+        addView(label(name).apply { setPaddingRelative(0, 0, dp(8), 0) }, LinearLayout.LayoutParams(dp(104), WRAP_CONTENT))
         addView(control, share())
         layoutParams = wide(top = 10)
     }

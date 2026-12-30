@@ -1,0 +1,99 @@
+Descargar
+Torrents
+Descargas
+Ajustes
+AJUSTES
+Se guardan solos y se usan en las próximas descargas.
+PEGA TU ENLACE AQUÍ
+PEGA UN ENLACE MAGNET O TORRENT
+Pegar
+Borrar
+Elegir archivo .torrent
+Imagen
+Formato
+Calidad
+Calidad de audio
+Descargar todo: la lista entera o todas las imágenes de una página
+Recorte
+Inicio
+Fin
+p. ej. 1:30 (vacío = vídeo entero)
+Empezar a las
+Sesión
+Partes
+A la vez
+Límite
+Velocidad
+Avanzado
+Buscar
+Abrir
+Pausar
+Seguir
+Reintentar
+En cola
+Descargando
+En pausa
+Completado
+Error
+Cancelado
+Abrir página de origen
+Eliminar
+Cancelar
+Aceptar
+¿Eliminar {}?
+Guardar en
+Explorar
+Usar Download/Tessa
+Memoria del teléfono
+Vídeo y audio
+Velocidad
+Extras de vídeo
+Añadir subtítulos en inglés
+Añadir capítulos
+Quitar partes patrocinadas (YouTube)
+Elegir archivo cookies.txt
+Solo para vídeos e historias privados.
+Buscar actualización
+Vaciar la lista
+¿Vaciar la lista? Tus archivos se conservan.
+Idioma
+vídeo
+solo audio
+La mejor
+Normal
+{} partes
+Sin cola (todo)
+1 archivo
+{} archivos
+Sin límite
+Ninguna
+archivo cookies.txt
+Otro…
+Otro ({})
+quedan {} s
+quedan {} min {} s
+quedan {} h {} min
+Pega primero un enlace
+No hay ningún enlace que pegar
+El final debe ser posterior al inicio.
+Las historias de Instagram requieren sesión. Elige un archivo cookies.txt en Sesión.
+Pega un enlace magnet o el enlace de un archivo .torrent
+Ninguna app puede abrir este archivo
+Ningún navegador puede abrir esto
+Esta descarga no tiene página web
+Espera a que terminen las descargas
+Buscando actualizaciones…
+Ya está al día
+Descargador actualizado
+No se pudo actualizar. Revisa tu conexión.
+No hay selector de archivos en este teléfono
+Eso no es un archivo .torrent
+Archivo de cookies guardado
+Eso no es un archivo cookies.txt
+No se pudo leer ese archivo
+Archivo torrent
+Actualizando el descargador…
+Guardando…
+No se descargó nada
+Error desconocido
+{} no es una hora. Usa hh:mm de 24 horas, como 23:30.

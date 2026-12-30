@@ -1,0 +1,99 @@
+Laden
+Torrents
+Downloads
+Optionen
+EINSTELLUNGEN
+Werden automatisch gespeichert und für die nächsten Downloads genutzt.
+LINK HIER EINFÜGEN
+MAGNET- ODER TORRENT-LINK EINFÜGEN
+Einfügen
+Leeren
+.torrent-Datei wählen
+Bild
+Format
+Qualität
+Audioqualität
+Alles laden: ganze Playlist oder alle Bilder einer Seite
+Ausschnitt
+Start
+Ende
+z. B. 1:30 (leer = ganzes Video)
+Start um
+Anmeldung
+Teile
+Gleichzeitig
+Limit
+Tempo
+Erweitert
+Suchen
+Öffnen
+Pause
+Fortsetzen
+Nochmal
+Wartet
+Wird geladen
+Pausiert
+Fertig
+Fehlgeschlagen
+Abgebrochen
+Quellseite öffnen
+Löschen
+Abbrechen
+OK
+{} löschen?
+Speichern in
+Wählen
+Download/Tessa nutzen
+Telefonspeicher
+Video und Audio
+Geschwindigkeit
+Video-Extras
+Englische Untertitel hinzufügen
+Kapitel hinzufügen
+Werbeteile entfernen (YouTube)
+cookies.txt-Datei wählen
+Nur für private Videos und Storys.
+Nach Update suchen
+Liste leeren
+Liste leeren? Deine Dateien bleiben.
+Sprache
+Video
+nur Audio
+Beste
+Normal
+{} Teile
+Ohne Warteschlange
+1 Datei
+{} Dateien
+Kein Limit
+Keine
+cookies.txt-Datei
+Eigene…
+Eigene ({})
+noch {} s
+noch {} min {} s
+noch {} h {} min
+Zuerst einen Link einfügen
+Kein Link zum Einfügen
+Das Ende muss nach dem Start liegen.
+Instagram-Storys brauchen eine Anmeldung. Wähle unter Anmeldung eine cookies.txt-Datei.
+Magnet-Link oder Link zu einer .torrent-Datei einfügen
+Keine App kann diese Datei öffnen
+Kein Browser kann das öffnen
+Dieser Download hat keine Webseite
+Warte, bis die Downloads fertig sind
+Suche nach Updates…
+Bereits aktuell
+Downloader aktualisiert
+Update fehlgeschlagen. Prüfe die Internetverbindung.
+Keine Dateiauswahl auf diesem Telefon
+Das ist keine .torrent-Datei
+Cookie-Datei gespeichert
+Das ist keine cookies.txt-Datei
+Datei konnte nicht gelesen werden
+Torrent-Datei
+Downloader wird aktualisiert…
+Wird gespeichert…
+Nichts wurde geladen
+Unbekannter Fehler
+{} ist keine Uhrzeit. Nutze hh:mm (24 Stunden), z. B. 23:30.

@@ -10,7 +10,7 @@ object Options {
 
     fun isAudio(format: String) = format in AUDIO
     fun formatLabel(format: String) =
-        "${format.uppercase()} (${if (isAudio(format)) "audio only" else "video"})"
+        "${format.uppercase()} (${Words.tr(if (isAudio(format)) "audio only" else "video")})"
 
     /** Height and frame rate. 0 is the best there is, or the rate as it comes. */
     val QUALITIES: List<Pair<Int, Int>> =
@@ -18,7 +18,7 @@ object Options {
 
     fun qualityLabel(height: Int, fps: Int): String {
         val name = when (height) {
-            0 -> "Best available"
+            0 -> Words.tr("Best available")
             2160 -> "2160p (4K)"
             else -> "${height}p"
         }
@@ -27,14 +27,14 @@ object Options {
 
     val AUDIO_RATES = listOf(320, 256, 192, 128, 96)
     val PARTS = listOf(1, 4, 8, 16, 32)
-    fun partsLabel(parts: Int) = if (parts == 1) "Normal" else "$parts parts"
+    fun partsLabel(parts: Int) = if (parts == 1) Words.tr("Normal") else Words.tr("{} parts", parts)
 
     val AT_ONCE = listOf(0, 1, 2, 3, 4, 5)
     const val MOST_AT_ONCE = 50
     fun atOnceLabel(count: Int) = when (count) {
         0 -> "No queue (all)"
         1 -> "1 file"
-        else -> "$count files"
+        else -> Words.tr("{} files", count)
     }
 
     val SPEEDS = listOf(0, 512, 1024, 2048, 5120, 10240)
@@ -66,12 +66,14 @@ data class Settings(
     var playlist: Boolean = false,
     var clipStart: String = "",
     var clipEnd: String = "",
+    /** A code such as "ta", or empty to follow the phone. */
+    var language: String = "",
 ) {
     fun json(): JSONObject = JSONObject()
         .put("format", format).put("height", height).put("fps", fps).put("audioKbps", audioKbps)
         .put("split", parts).put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
         .put("chapters", chapters).put("sponsors", sponsors).put("login", login).put("folder", folder)
-        .put("playlist", playlist).put("clipStart", clipStart).put("clipEnd", clipEnd)
+        .put("playlist", playlist).put("clipStart", clipStart).put("clipEnd", clipEnd).put("language", language)
 
     /** Keeps these as the choices for next time. A clip and "everything" are for one link only. */
     fun save(context: Context) {
@@ -86,7 +88,7 @@ data class Settings(
             json.optInt("audioKbps", 192), json.optInt("split", 16), json.optInt("speed"),
             json.optInt("atOnce"), json.optBoolean("subtitles"), json.optBoolean("chapters"),
             json.optBoolean("sponsors"), json.optString("login", "None"), json.optString("folder"),
-            json.optBoolean("playlist"), json.optString("clipStart"), json.optString("clipEnd"),
+            json.optBoolean("playlist"), json.optString("clipStart"), json.optString("clipEnd"), json.optString("language"),
         )
 
         fun load(context: Context): Settings {

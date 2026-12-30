@@ -110,6 +110,7 @@ The Android app has the same look and options as the computer app:
 - Videos found inside web pages from sites that are not recognised
 - A downloads list with pause, resume, search and delete
 - Subtitles, chapters and sponsor removal
+- A choice of 16 languages under **Settings**, including Tamil, Hindi, Telugu, Malayalam and Kannada
 
 Files are saved in `Download/Tessa`, or a folder you choose under **Settings**. The app updates its downloader once a day, as sites change often. If a site stops working, open **Settings** and tap **Check for update**.
 

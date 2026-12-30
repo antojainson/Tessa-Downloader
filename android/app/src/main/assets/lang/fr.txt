@@ -1,0 +1,99 @@
+Télécharger
+Torrents
+Fichiers
+Réglages
+RÉGLAGES
+Enregistrés automatiquement et utilisés pour les prochains téléchargements.
+COLLEZ VOTRE LIEN ICI
+COLLEZ UN LIEN MAGNET OU TORRENT
+Coller
+Effacer
+Choisir un fichier .torrent
+Image
+Format
+Qualité
+Qualité audio
+Tout télécharger : la playlist entière ou toutes les images d'une page
+Extrait
+Début
+Fin
+ex. 1:30 (vide = vidéo entière)
+Démarrer à
+Connexion
+Parties
+À la fois
+Limite
+Vitesse
+Avancé
+Rechercher
+Ouvrir
+Pause
+Reprendre
+Réessayer
+En attente
+En cours
+En pause
+Terminé
+Échec
+Annulé
+Ouvrir la page source
+Supprimer
+Annuler
+OK
+Supprimer {} ?
+Enregistrer dans
+Parcourir
+Utiliser Download/Tessa
+Stockage du téléphone
+Vidéo et audio
+Vitesse
+Options vidéo
+Ajouter les sous-titres anglais
+Ajouter les chapitres
+Retirer les passages sponsorisés (YouTube)
+Choisir un fichier cookies.txt
+Seulement pour les vidéos et stories privées.
+Rechercher une mise à jour
+Vider la liste
+Vider la liste ? Vos fichiers sont conservés.
+Langue
+vidéo
+audio seul
+La meilleure
+Normal
+{} parties
+Sans file (tout)
+1 fichier
+{} fichiers
+Sans limite
+Aucune
+fichier cookies.txt
+Autre…
+Autre ({})
+{} s restantes
+{} min {} s restantes
+{} h {} min restantes
+Collez d'abord un lien
+Aucun lien à coller
+La fin doit être après le début.
+Les stories Instagram demandent une connexion. Choisissez un fichier cookies.txt sous Connexion.
+Collez un lien magnet ou le lien d'un fichier .torrent
+Aucune application ne peut ouvrir ce fichier
+Aucun navigateur ne peut ouvrir ceci
+Ce téléchargement n'a pas de page web
+Attendez la fin des téléchargements
+Recherche de mises à jour…
+Déjà à jour
+Téléchargeur mis à jour
+Échec de la mise à jour. Vérifiez votre connexion.
+Pas de sélecteur de fichiers sur ce téléphone
+Ce n'est pas un fichier .torrent
+Fichier cookies enregistré
+Ce n'est pas un fichier cookies.txt
+Impossible de lire ce fichier
+Fichier torrent
+Mise à jour du téléchargeur…
+Enregistrement…
+Rien n'a été téléchargé
+Erreur inconnue
+{} n'est pas une heure. Utilisez hh:mm sur 24 h, comme 23:30.

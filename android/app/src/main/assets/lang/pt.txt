@@ -1,0 +1,99 @@
+Baixar
+Torrents
+Downloads
+Ajustes
+AJUSTES
+Salvos automaticamente e usados nos próximos downloads.
+COLE SEU LINK AQUI
+COLE UM LINK MAGNET OU TORRENT
+Colar
+Limpar
+Escolher arquivo .torrent
+Imagem
+Formato
+Qualidade
+Qualidade do áudio
+Baixar tudo: a playlist inteira ou todas as imagens de uma página
+Trecho
+Início
+Fim
+ex.: 1:30 (vazio = vídeo inteiro)
+Começar às
+Login
+Partes
+Por vez
+Limite
+Velocidade
+Avançado
+Buscar
+Abrir
+Pausar
+Retomar
+Repetir
+Na fila
+Baixando
+Pausado
+Concluído
+Falhou
+Cancelado
+Abrir página de origem
+Excluir
+Cancelar
+OK
+Excluir {}?
+Salvar em
+Procurar
+Usar Download/Tessa
+Armazenamento do telefone
+Vídeo e áudio
+Velocidade
+Extras de vídeo
+Adicionar legendas em inglês
+Adicionar capítulos
+Cortar partes patrocinadas (YouTube)
+Escolher arquivo cookies.txt
+Só para vídeos e stories privados.
+Verificar atualização
+Limpar a lista
+Limpar a lista? Seus arquivos são mantidos.
+Idioma
+vídeo
+só áudio
+A melhor
+Normal
+{} partes
+Sem fila (todos)
+1 arquivo
+{} arquivos
+Sem limite
+Nenhum
+arquivo cookies.txt
+Outro…
+Outro ({})
+faltam {} s
+faltam {} min {} s
+faltam {} h {} min
+Cole um link primeiro
+Não há link para colar
+O fim deve ser depois do início.
+Stories do Instagram precisam de login. Escolha um arquivo cookies.txt em Login.
+Cole um link magnet ou o link de um arquivo .torrent
+Nenhum app abre este arquivo
+Nenhum navegador abre isto
+Este download não tem página web
+Espere os downloads terminarem
+Procurando atualizações…
+Já está atualizado
+Baixador atualizado
+Falha ao atualizar. Verifique a internet.
+Não há seletor de arquivos neste telefone
+Isso não é um arquivo .torrent
+Arquivo de cookies salvo
+Isso não é um arquivo cookies.txt
+Não foi possível ler o arquivo
+Arquivo torrent
+Atualizando o baixador…
+Salvando…
+Nada foi baixado
+Erro desconhecido
+{} não é um horário. Use hh:mm de 24 horas, como 23:30.

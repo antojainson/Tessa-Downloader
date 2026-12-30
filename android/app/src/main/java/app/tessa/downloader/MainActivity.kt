@@ -26,6 +26,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import app.tessa.downloader.Words.tr
 import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
 import java.util.Calendar
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         look = Look(this)
         settings = Settings.load(this)
+        Words.load(this, settings.language)
         Downloads.load(this)
         setContentView(screen())
         open(0)
@@ -143,7 +145,11 @@ class MainActivity : Activity() {
         }
         listOf("Download", "Torrents", "Downloads", "Settings").forEachIndexed { index, name ->
             val icon = Look.Icon(this, index)
-            val words = look.label(name, 11f).apply { gravity = Gravity.CENTER }
+            val words = look.label(name, 11f).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -158,6 +164,8 @@ class MainActivity : Activity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = look.background()
+            // Arabic is read from the right.
+            layoutDirection = if (Words.code == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             addView(top)
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             // The tabs float on their own pane.
@@ -328,11 +336,12 @@ class MainActivity : Activity() {
             if (split) addView(splitRow())
             addView(speedRow("Download speed"))
         }
-        val bar = look.button(if (advancedOpen) "▼  Advanced" else "►  Advanced", primary = true) {}
+        fun words() = (if (advancedOpen) "▼  " else "►  ") + tr("Advanced")
+        val bar = look.button(words(), primary = true) {}
         bar.setOnClickListener {
             advancedOpen = !advancedOpen
             inside.visibility = if (advancedOpen) View.VISIBLE else View.GONE
-            bar.text = if (advancedOpen) "▼  Advanced" else "►  Advanced"
+            bar.text = words()
         }
         card.addView(bar, look.wide(top = 12))
         card.addView(inside, look.wide())
@@ -342,7 +351,7 @@ class MainActivity : Activity() {
     private fun startTime(): Long {
         if (startAt.isBlank()) return 0
         val found = requireNotNull(Regex("""^([01]?\d|2[0-3]):([0-5]\d)$""").find(startAt.trim())) {
-            "'$startAt' is not a time. Use 24-hour hh:mm, such as 23:30."
+            tr("{} is not a time. Use 24-hour hh:mm, such as 23:30.", startAt)
         }
         val (hour, minute) = found.destructured
         val time = Calendar.getInstance().apply {
@@ -435,11 +444,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(status, look.share())
             addView(action)
-            addView(flat("⋯") { more(item) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = look.dp(6) })
+            addView(flat("⋯") { more(item) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = look.dp(6) })
             addView(flat("×") {
                 Downloads.remove(this@MainActivity, item)
                 show()
-            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = look.dp(6) })
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = look.dp(6) })
         }
         val box = look.card().apply {
             addView(name)
@@ -480,18 +489,18 @@ class MainActivity : Activity() {
     }
 
     private fun more(item: Item) {
-        AlertDialog.Builder(this).setItems(arrayOf("Open source page", "Delete")) { _, index ->
+        AlertDialog.Builder(this).setItems(arrayOf(tr("Open source page"), tr("Delete"))) { _, index ->
             if (index == 0) {
                 if (item.link.startsWith("http")) browse(item.link) else say("This download has no web page")
                 return@setItems
             }
-            AlertDialog.Builder(this).setMessage("Delete ${item.name}?")
-                .setPositiveButton("Delete") { _, _ ->
+            AlertDialog.Builder(this).setMessage(tr("Delete {}?", item.name))
+                .setPositiveButton(tr("Delete")) { _, _ ->
                     item.saved?.let { runCatching { Engine.delete(this, it) } }
                     Downloads.remove(this, item)
                     show()
                 }
-                .setNegativeButton("Cancel", null).show()
+                .setNegativeButton(tr("Cancel"), null).show()
         }.show()
     }
 
@@ -503,9 +512,9 @@ class MainActivity : Activity() {
 
     private fun timeLeft(seconds: Long) = when {
         seconds < 0 -> ""
-        seconds < 60 -> "$seconds sec left"
-        seconds < 3600 -> "${seconds / 60} min ${seconds % 60} sec left"
-        else -> "${seconds / 3600} h ${seconds / 60 % 60} min left"
+        seconds < 60 -> tr("{} sec left", seconds)
+        seconds < 3600 -> tr("{} min {} sec left", seconds / 60, seconds % 60)
+        else -> tr("{} h {} min left", seconds / 3600, seconds / 60 % 60)
     }
 
     private fun show() {
@@ -521,9 +530,9 @@ class MainActivity : Activity() {
             row.bar.progress = item.percent
             row.bar.visibility = if (item.finished) View.GONE else View.VISIBLE
             row.status.text = when (item.state) {
-                State.ACTIVE, State.PAUSED, State.DONE -> "${item.state.label} · ${item.percent}%"
-                State.FAILED -> "Failed: ${item.note}"
-                else -> item.state.label
+                State.ACTIVE, State.PAUSED, State.DONE -> "${tr(item.state.label)} · ${item.percent}%"
+                State.FAILED -> "${tr("Failed")}: ${tr(item.note)}"
+                else -> tr(item.state.label)
             }
             row.status.setTextColor(
                 when (item.state) {
@@ -538,13 +547,13 @@ class MainActivity : Activity() {
                 else -> "${megabytes(item.done)} / ${megabytes(item.total)}"
             }
             row.speed.text = if (item.state == State.ACTIVE) {
-                listOf(item.speed, timeLeft(item.left)).filter { it.isNotEmpty() }.joinToString(" · ")
+                listOf(tr(item.speed), timeLeft(item.left)).filter { it.isNotEmpty() }.joinToString(" · ")
             } else ""
             row.action.text = when (item.state) {
-                State.DONE -> "Open"
-                State.ACTIVE, State.QUEUED -> "Pause"
-                State.PAUSED -> "Resume"
-                else -> "Retry"
+                State.DONE -> tr("Open")
+                State.ACTIVE, State.QUEUED -> tr("Pause")
+                State.PAUSED -> tr("Resume")
+                else -> tr("Retry")
             }
         }
     }
@@ -560,7 +569,7 @@ class MainActivity : Activity() {
 
     private fun folderName(): String {
         if (settings.folder.isEmpty()) return "Download/Tessa"
-        return DocumentsContract.getTreeDocumentId(Uri.parse(settings.folder)).substringAfter(':').ifEmpty { "Phone storage" }
+        return DocumentsContract.getTreeDocumentId(Uri.parse(settings.folder)).substringAfter(':').ifEmpty { tr("Phone storage") }
     }
 
     private fun settingsPage() {
@@ -569,9 +578,24 @@ class MainActivity : Activity() {
             look.label("Saved automatically and used for your next downloads.", 12f, look.muted)
                 .apply { gravity = Gravity.CENTER }, look.wide(top = 2)
         )
+        section("Language") {
+            addView(look.choice(Words.LANGUAGES.map { it.first }, Words.code, { code ->
+                Words.LANGUAGES.first { it.first == code }.second
+            }) { code ->
+                settings.language = code
+                settings.save(this@MainActivity)
+                Words.load(this@MainActivity, code)
+                // The tabs and headings are drawn again in the new language.
+                tabs.clear()
+                setContentView(screen())
+                open(3)
+            }, look.wide(top = 8))
+        }
         section("Save to") {
             addView(look.label(folderName()), look.wide(top = 8))
             addView(LinearLayout(context).apply {
+                // Or a name on two lines is cut off beside one on a single line.
+                isBaselineAligned = false
                 addView(look.button("Browse") { pick(PICK_FOLDER) }, look.share())
                 addView(look.button("Use Download/Tessa") {
                     settings.folder = ""
@@ -610,11 +634,11 @@ class MainActivity : Activity() {
         }
         page.addView(look.button("Check for update") { update() }, look.wide(top = 12))
         page.addView(look.button("Clear download list") {
-            AlertDialog.Builder(this).setMessage("Clear the list? Your files are kept.")
-                .setPositiveButton("Clear") { _, _ ->
+            AlertDialog.Builder(this).setMessage(tr("Clear the list? Your files are kept."))
+                .setPositiveButton(tr("Clear")) { _, _ ->
                     Downloads.items.filter { it.finished }.forEach { Downloads.remove(this, it) }
                 }
-                .setNegativeButton("Cancel", null).show()
+                .setNegativeButton(tr("Cancel"), null).show()
         }, look.wide(top = 8))
     }
 
@@ -674,7 +698,7 @@ class MainActivity : Activity() {
                     require(copy.length() in 1..(10L shl 20) && copy.inputStream().use { it.read() } == 'd'.code) {
                         "That is not a .torrent file"
                     }
-                    startLink(Uri.fromFile(copy).toString(), "Torrent file")
+                    startLink(Uri.fromFile(copy).toString(), tr("Torrent file"))
                 }
                 PICK_COOKIES -> {
                     // Checked before it replaces the one saved earlier.
@@ -691,5 +715,5 @@ class MainActivity : Activity() {
         }.onFailure { say(it.message ?: "Could not read that file") }
     }
 
-    private fun say(words: String) = Toast.makeText(this, words, Toast.LENGTH_LONG).show()
+    private fun say(words: String) = Toast.makeText(this, tr(words), Toast.LENGTH_LONG).show()
 }

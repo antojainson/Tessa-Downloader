@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import app.tessa.downloader.Words.tr
 
 /** Runs the queue in the foreground, so Android lets downloads carry on when the app is left. */
 class DownloadService : Service() {
@@ -32,6 +33,7 @@ class DownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Words.load(this, Settings.load(this).language)
         startForeground(NOTICE, notice())
         Downloads.load(this)
         tick.run()
@@ -107,13 +109,13 @@ class DownloadService : Service() {
 
     private fun notice(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, tr("Downloads"), NotificationManager.IMPORTANCE_LOW)
         )
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_download)
             .setContentTitle("Tessa Downloader")
-            .setContentText("Downloading")
+            .setContentText(tr("Downloading"))
             .setContentIntent(open)
             .setOngoing(true)
             .build()
