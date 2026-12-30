@@ -105,3 +105,12 @@ fun parseTime(text: String): Double? {
         total * 60 + requireNotNull(part.toDoubleOrNull()?.takeIf { it >= 0 }) { "'$text' is not a time" }
     }
 }
+
+/**
+ * Whether the file is a cookies.txt: text with seven tab-separated fields to a cookie. yt-dlp
+ * fails every download when it is given anything else, such as a picture.
+ */
+fun isCookies(file: java.io.File): Boolean = file.isFile && file.length() < (5 shl 20) && runCatching {
+    Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(file.readBytes())).lines()
+        .any { it.split('\t').size == 7 }
+}.getOrDefault(false)

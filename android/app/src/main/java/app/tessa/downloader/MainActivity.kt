@@ -298,7 +298,7 @@ class MainActivity : Activity() {
     private fun loginRow(): View = look.row("Login", look.choice(Options.LOGINS, settings.login, { it }) {
         settings.login = it
         settings.save(this)
-        if (it != "None" && !File(filesDir, "cookies.txt").isFile) pick(PICK_COOKIES)
+        if (it != "None" && !isCookies(File(filesDir, "cookies.txt"))) pick(PICK_COOKIES)
     })
 
     private fun splitRow() = look.row("Split", look.choice(Options.PARTS, settings.parts, Options::partsLabel) {
@@ -673,10 +673,15 @@ class MainActivity : Activity() {
                     startLink(Uri.fromFile(copy).toString(), "Torrent file")
                 }
                 PICK_COOKIES -> {
+                    // Checked before it replaces the one saved earlier.
+                    val copy = File(cacheDir, "cookies.txt")
                     contentResolver.openInputStream(chosen)!!.use { input ->
-                        File(filesDir, "cookies.txt").outputStream().use { input.copyTo(it) }
+                        copy.outputStream().use { input.copyTo(it) }
                     }
-                    say("Cookies file saved")
+                    val good = isCookies(copy)
+                    if (good) copy.copyTo(File(filesDir, "cookies.txt"), overwrite = true)
+                    copy.delete()
+                    say(if (good) "Cookies file saved" else "That is not a cookies.txt file")
                 }
             }
         }.onFailure { say(it.message ?: "Could not read that file") }

@@ -143,7 +143,7 @@ object Engine {
     /** A copy for each download, as yt-dlp writes to the file it is given. */
     private fun cookies(context: Context, item: Item, folder: File, request: YoutubeDLRequest) {
         val saved = File(context.filesDir, "cookies.txt")
-        if (item.settings.login == "cookies.txt file" && saved.isFile) {
+        if (item.settings.login == "cookies.txt file" && isCookies(saved)) {
             val copy = saved.copyTo(File(folder, "cookies.txt"), overwrite = true)
             request.addOption("--cookies", copy.absolutePath)
         }
