@@ -6,7 +6,22 @@ async function catching() {
   return (await chrome.storage.local.get({ catch: true })).catch;
 }
 
+// Tabs that were already open get the video button without being reloaded.
+async function addButtons() {
+  const [script] = chrome.runtime.getManifest().content_scripts;
+  // "*://*.netflix.com/*" leaves out netflix.com and everything under it.
+  const left = script.exclude_matches.map((pattern) => pattern.split("*.")[1].split("/")[0]);
+  for (const tab of await chrome.tabs.query({ url: script.matches })) {
+    const site = new URL(tab.url).hostname;
+    if (left.some((name) => site === name || site.endsWith("." + name))) continue;
+    chrome.scripting
+      .executeScript({ target: { tabId: tab.id, allFrames: true }, files: script.js })
+      .catch(() => {}); // Some pages, such as the extension store, refuse scripts.
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
+  addButtons();
   const checked = await catching();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
