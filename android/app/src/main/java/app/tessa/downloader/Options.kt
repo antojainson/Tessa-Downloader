@@ -54,7 +54,7 @@ data class Settings(
     var height: Int = 0,
     var fps: Int = 60,
     var audioKbps: Int = 192,
-    var parts: Int = 1,
+    var parts: Int = 16,
     var speed: Int = 0,
     var atOnce: Int = 0,
     var subtitles: Boolean = false,
@@ -69,7 +69,7 @@ data class Settings(
 ) {
     fun json(): JSONObject = JSONObject()
         .put("format", format).put("height", height).put("fps", fps).put("audioKbps", audioKbps)
-        .put("parts", parts).put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
+        .put("split", parts).put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
         .put("chapters", chapters).put("sponsors", sponsors).put("login", login).put("folder", folder)
         .put("playlist", playlist).put("clipStart", clipStart).put("clipEnd", clipEnd)
 
@@ -83,7 +83,7 @@ data class Settings(
     companion object {
         fun from(json: JSONObject) = Settings(
             json.optString("format", "mp4"), json.optInt("height"), json.optInt("fps", 60),
-            json.optInt("audioKbps", 192), json.optInt("parts", 1), json.optInt("speed"),
+            json.optInt("audioKbps", 192), json.optInt("split", 16), json.optInt("speed"),
             json.optInt("atOnce"), json.optBoolean("subtitles"), json.optBoolean("chapters"),
             json.optBoolean("sponsors"), json.optString("login", "None"), json.optString("folder"),
             json.optBoolean("playlist"), json.optString("clipStart"), json.optString("clipEnd"),

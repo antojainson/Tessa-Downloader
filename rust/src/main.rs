@@ -244,7 +244,8 @@ impl App {
             quality: Quality::Best,
             format: Format::Mp4,
             fps: Fps::Original,
-            parts: 1,
+            // Far faster than one connection, and the most aria2 makes to one server.
+            parts: 16,
             playlist: false,
             clip_start: String::new(),
             clip_end: String::new(),
@@ -256,7 +257,7 @@ impl App {
 
     fn preferences(&self) -> String {
         format!(
-            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nparts={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\n",
+            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nsplit={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\n",
             self.folder,
             self.format.extension(),
             self.quality.label(),
@@ -292,7 +293,7 @@ impl App {
                         self.fps = fps;
                     }
                 }
-                "parts" => {
+                "split" => {
                     if let Some(parts) = PARTS.into_iter().find(|p| p.to_string() == value) {
                         self.parts = parts;
                     }
