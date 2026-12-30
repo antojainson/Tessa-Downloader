@@ -138,7 +138,7 @@ class MainActivity : Activity() {
             addView(discord)
         }
         val bottom = LinearLayout(this).apply {
-            background = look.side()
+            background = look.glass(30)
             setPadding(look.dp(6), look.dp(6), look.dp(6), look.dp(6))
         }
         listOf("Download", "Torrents", "Downloads", "Settings").forEachIndexed { index, name ->
@@ -160,7 +160,8 @@ class MainActivity : Activity() {
             background = look.background()
             addView(top)
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(bottom)
+            // The tabs float on their own pane.
+            addView(bottom, look.wide().apply { setMargins(look.dp(12), look.dp(4), look.dp(12), look.dp(10)) })
             // Keeps clear of the status bar, navigation bar and keyboard.
             setOnApplyWindowInsetsListener { view, insets ->
                 if (Build.VERSION.SDK_INT >= 30) {
@@ -190,7 +191,7 @@ class MainActivity : Activity() {
             val colour = if (i == index) look.highlight else look.muted
             icon.colour = colour
             words.setTextColor(if (i == index) look.text else look.muted)
-            (icon.parent as View).setBackgroundColor(if (i == index) look.white(26) else 0)
+            (icon.parent as View).background = if (i == index) look.glass(24, look.accent, 120, 70) else null
         }
         scroll.scrollTo(0, 0)
         show()
@@ -607,7 +608,7 @@ class MainActivity : Activity() {
             addView(look.button("Choose cookies.txt file") { pick(PICK_COOKIES) }, look.wide(top = 8))
             addView(look.label("Only for private videos and stories.", 12f, look.muted), look.wide(top = 6))
         }
-        page.addView(look.button("Update downloader") { update() }, look.wide(top = 12))
+        page.addView(look.button("Check for update") { update() }, look.wide(top = 12))
         page.addView(look.button("Clear download list") {
             AlertDialog.Builder(this).setMessage("Clear the list? Your files are kept.")
                 .setPositiveButton("Clear") { _, _ ->
@@ -623,7 +624,7 @@ class MainActivity : Activity() {
             say("Wait for the downloads to finish first")
             return
         }
-        say("Updating the downloader…")
+        say("Checking for updates…")
         thread {
             val message = runCatching { Downloads.updateDownloader(this) }.fold(
                 {

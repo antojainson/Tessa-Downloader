@@ -8,7 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.view.Gravity
@@ -25,7 +25,7 @@ class Look(val context: Context) {
     val accent = Color.rgb(99, 102, 241)
     val highlight = Color.rgb(129, 140, 248)
     val text = Color.rgb(230, 231, 236)
-    val muted = Color.rgb(139, 141, 156)
+    val muted = Color.rgb(174, 177, 194)
     val green = Color.rgb(64, 206, 136)
     val red = Color.rgb(255, 122, 128)
     private val font: Typeface = context.resources.getFont(R.font.inter)
@@ -38,34 +38,17 @@ class Look(val context: Context) {
 
     fun share(left: Int = 0) = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { leftMargin = dp(left) }
 
-    private fun shape(fill: Int, radius: Int, edge: Int = 0) = GradientDrawable().apply {
-        setColor(fill)
-        cornerRadius = dp(radius).toFloat()
-        if (edge != 0) setStroke(dp(1), edge)
-    }
+    fun glass(radius: Int, tint: Int = Color.WHITE, top: Int = 34, bottom: Int = 14) =
+        Glass(dp(radius).toFloat(), dp(1).toFloat() * 1.2f, tint, top, bottom)
 
-    /** The window's dark fade. */
-    fun background() = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.rgb(19, 20, 27), Color.rgb(13, 14, 18), Color.rgb(13, 14, 19)),
-    )
-
-    /** The sidebar's tint, violet to teal, laid along the bottom bar. */
-    fun side() = GradientDrawable(
-        GradientDrawable.Orientation.LEFT_RIGHT,
-        intArrayOf(Color.rgb(55, 52, 88), Color.rgb(36, 36, 52), Color.rgb(27, 29, 35), Color.rgb(26, 43, 46)),
-    )
+    /** The window behind the glass. */
+    fun background() = Liquid()
 
     /** A glass panel. */
     fun card() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(white(24), white(10))
-        ).apply {
-            cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), white(34))
-        }
-        setPadding(dp(14), dp(14), dp(14), dp(14))
+        background = glass(26)
+        setPadding(dp(16), dp(16), dp(16), dp(16))
     }
 
     fun label(words: String, size: Float = 14f, colour: Int = text) = TextView(context).apply {
@@ -88,7 +71,7 @@ class Look(val context: Context) {
             setTextColor(Color.WHITE)
             setTypeface(font, Typeface.BOLD)
         }
-        val fill = if (primary) shape(accent, 8, white(50)) else shape(white(22), 8, white(34))
+        val fill: Drawable = if (primary) glass(22, accent, 235, 165) else glass(22, top = 46, bottom = 18)
         background = RippleDrawable(ColorStateList.valueOf(white(60)), fill, null)
         minHeight = dp(44)
         setPadding(dp(14), dp(8), dp(14), dp(8))
@@ -104,7 +87,7 @@ class Look(val context: Context) {
         setHintTextColor(muted)
         setSingleLine()
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        background = shape(Color.argb(80, 0, 0, 0), 8, white(34))
+        background = glass(18, Color.BLACK, 70, 45)
         setPadding(dp(12), dp(10), dp(12), dp(10))
         addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable) = change(s.toString())
