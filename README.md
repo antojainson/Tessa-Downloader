@@ -32,7 +32,7 @@
 - **Videos from other web pages**: if a site is not recognised, the app looks for the video inside the page
 - **Choose the quality**, frame rate, or just a clip of a video
 - **Photos** from Instagram and other websites
-- **Large files** split into parts, with pause and resume
+- **Faster downloads**: each one is split into 16 parts, with pause and resume
 - **Torrents** from a magnet link or a `.torrent` file
 - **Queue** several downloads, choose how many run at a time, and limit the speed
 - **Downloads list** with progress, size, speed, time left and search
@@ -77,6 +77,8 @@ The Linux and Mac versions are new. They pass the automated tests but have not b
 
 For torrents, open the **Torrents** page and paste a magnet link or select a `.torrent` file.
 
+**Slow download?** Very high quality makes very large files, so choose 1080p or lower to finish sooner. Under **Advanced** you can change how many parts a download is split into, or set a speed limit. Your internet connection and the site you download from also limit the speed.
+
 Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Update downloader**.
 
 ## Browser extension
@@ -104,7 +106,8 @@ The Android app has the same look and options as the computer app:
 
 - Video and audio in all the same formats, with quality, frame rate, clips and whole playlists
 - Torrents from a magnet link or a `.torrent` file
-- Split downloads, speed limit, a queue and a start time
+- Downloads split into 16 parts, a speed limit, a queue and a start time
+- Videos found inside web pages from sites that are not recognised
 - A downloads list with pause, resume, search and delete
 - Subtitles, chapters and sponsor removal
 
