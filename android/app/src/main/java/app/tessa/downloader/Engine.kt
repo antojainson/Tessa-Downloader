@@ -46,6 +46,7 @@ object Engine {
         val link = item.link
         when {
             isTorrent(link) -> torrent(context, item, folder)
+            "youtube.com/post/" in link -> youtubePost(context, item, folder)
             isInstagramPost(link) -> {
                 // Pictures first. A post with no pictures is a video.
                 runCatching { run(context, item, photoRequest(context, item, folder)) }
@@ -76,6 +77,41 @@ object Engine {
         it.isFile && it.extension !in setOf("part", "ytdl", "aria2", "torrent", "temp") &&
             !it.name.contains(".part-") && !File(it.path + ".aria2").exists() && it.name != "cookies.txt"
     }.toList()
+
+    /** yt-dlp cannot read a channel's posts, so their pictures or video are found here. */
+    private fun youtubePost(context: Context, item: Item, folder: File) {
+        val run = item.run
+        val connection = open(item.link)
+        // Only a computer's browser is given the post as plain data.
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36")
+        val page = connection.inputStream.use { String(it.readNBytesCompat(5 shl 20)) }
+        val pictures = Regex(""""backstageImageRenderer":\{"image":\{"thumbnails":\[(.*?)]""").findAll(page)
+            // The last size listed is the largest.
+            .mapNotNull { Regex(""""url":"([^"]+)"""").findAll(it.groupValues[1]).lastOrNull()?.groupValues?.get(1) }
+            .map { it.replace("\\u0026", "&").replace("\\u003d", "=").replace("\\/", "/") }
+            .filter { it.startsWith("https://") }.distinct().toList()
+        if (pictures.isEmpty()) {
+            val found = Regex(""""backstageAttachment":\{"videoRenderer":\{"videoId":"([\w-]{11})"""").find(page)
+                ?: throw IllegalStateException("Nothing was downloaded")
+            val watch = "https://www.youtube.com/watch?v=${found.groupValues[1]}"
+            run(context, item, videoRequest(context, item, folder, watch))
+            return
+        }
+        val post = Uri.parse(item.link).lastPathSegment.orEmpty().takeLast(8)
+        for ((index, address) in pictures.withIndex()) {
+            if (item.run != run) return
+            val picture = open(address)
+            val ending = when (picture.contentType?.substringBefore(';')) {
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                "image/gif" -> "gif"
+                else -> "jpg"
+            }
+            val file = File(folder, "YouTube post $post ${index + 1}.$ending")
+            picture.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+            item.percent = (index + 1) * 100 / pictures.size
+        }
+    }
 
     private fun video(context: Context, item: Item, folder: File) =
         run(context, item, videoRequest(context, item, folder))

@@ -17,7 +17,7 @@ Unduh semua: seluruh playlist, atau semua gambar di halaman
 Klip
 Awal
 Akhir
-mis. 1:30 (kosong = video penuh)
+mis. 01:30 (kosong = video penuh)
 Mulai pukul
 Login
 Bagian

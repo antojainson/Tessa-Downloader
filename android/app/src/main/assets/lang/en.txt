@@ -17,7 +17,7 @@ Download everything: whole playlist, or all pictures on a page
 Clip
 Start
 End
-e.g. 1:30 (empty = full video)
+e.g. 01:30 (empty = full video)
 Start at
 Login
 Split

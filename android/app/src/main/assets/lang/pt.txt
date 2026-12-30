@@ -17,7 +17,7 @@ Baixar tudo: a playlist inteira ou todas as imagens de uma página
 Trecho
 Início
 Fim
-ex.: 1:30 (vazio = vídeo inteiro)
+ex.: 01:30 (vazio = vídeo inteiro)
 Começar às
 Login
 Partes

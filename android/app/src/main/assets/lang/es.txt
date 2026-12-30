@@ -17,7 +17,7 @@ Descargar todo: la lista entera o todas las imágenes de una página
 Recorte
 Inicio
 Fin
-p. ej. 1:30 (vacío = vídeo entero)
+p. ej. 01:30 (vacío = vídeo entero)
 Empezar a las
 Sesión
 Partes

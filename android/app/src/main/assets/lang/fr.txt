@@ -17,7 +17,7 @@ Tout télécharger : la playlist entière ou toutes les images d'une page
 Extrait
 Début
 Fin
-ex. 1:30 (vide = vidéo entière)
+ex. 01:30 (vide = vidéo entière)
 Démarrer à
 Connexion
 Parties

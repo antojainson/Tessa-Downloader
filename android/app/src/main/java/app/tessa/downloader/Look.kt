@@ -97,6 +97,42 @@ class Look(val context: Context) {
         })
     }
 
+    /**
+     * A time as 00:00. Each digit typed takes the place of the next zero, left to right, and
+     * backspace puts the zero back.
+     */
+    fun time(value: String, change: (String) -> Unit) = input("00:00").apply {
+        var digits = value.filter { it.isDigit() }.take(4)
+        fun shown() = if (digits.isEmpty()) "" else digits.padEnd(4, '0').let { "${it.take(2)}:${it.drop(2)}" }
+        // After the last digit typed, and past the colon.
+        fun cursor() = if (digits.isEmpty()) 0 else digits.length + if (digits.length >= 2) 1 else 0
+        keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789:")
+        setRawInputType(InputType.TYPE_CLASS_NUMBER)
+        gravity = Gravity.CENTER
+        setText(shown())
+        var writing = false
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
+                if (writing) return
+                val typed = s.substring(start, start + count).filter { it.isDigit() }
+                digits = when {
+                    count == 0 -> if (s.isEmpty()) "" else digits.dropLast(before)
+                    before > 0 -> typed
+                    else -> digits + typed
+                }.take(4)
+            }
+            override fun afterTextChanged(s: android.text.Editable) {
+                if (writing) return
+                writing = true
+                s.replace(0, s.length, shown())
+                setSelection(cursor().coerceAtMost(s.length))
+                writing = false
+                change(shown())
+            }
+        })
+    }
+
     fun tick(words: String, on: Boolean, change: (Boolean) -> Unit) = CheckBox(context).apply {
         text = tr(words)
         textSize = 14f

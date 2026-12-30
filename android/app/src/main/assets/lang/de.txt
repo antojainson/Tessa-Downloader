@@ -17,7 +17,7 @@ Alles laden: ganze Playlist oder alle Bilder einer Seite
 Ausschnitt
 Start
 Ende
-z. B. 1:30 (leer = ganzes Video)
+z. B. 01:30 (leer = ganzes Video)
 Start um
 Anmeldung
 Teile

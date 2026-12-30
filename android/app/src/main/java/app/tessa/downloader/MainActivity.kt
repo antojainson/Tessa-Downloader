@@ -277,10 +277,10 @@ class MainActivity : Activity() {
                 settings.playlist = it
             }, look.wide(top = 8))
             card.addView(look.row("Clip", LinearLayout(this).apply {
-                addView(look.input("Start", settings.clipStart) { settings.clipStart = it }, look.share())
-                addView(look.input("End", settings.clipEnd) { settings.clipEnd = it }, look.share(left = 8))
+                addView(look.time(settings.clipStart) { settings.clipStart = it }, look.share())
+                addView(look.time(settings.clipEnd) { settings.clipEnd = it }, look.share(left = 8))
             }))
-            card.addView(look.label("e.g. 1:30 (empty = full video)", 12f, look.muted), look.wide(top = 4))
+            card.addView(look.label("e.g. 01:30 (empty = full video)", 12f, look.muted), look.wide(top = 4))
         }
         card.addView(loginRow())
         card.addView(startRow())
