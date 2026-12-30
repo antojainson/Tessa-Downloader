@@ -625,11 +625,14 @@ class MainActivity : Activity() {
         }
         say("Updating the downloader…")
         thread {
-            val message = runCatching {
-                Downloads.prepare(this)
-                YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
-            }.fold(
-                { if (it == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE) "Already up to date" else "Downloader updated" },
+            val message = runCatching { Downloads.updateDownloader(this) }.fold(
+                {
+                    when (it) {
+                        null -> "Wait for the downloads to finish first"
+                        YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> "Already up to date"
+                        else -> "Downloader updated"
+                    }
+                },
                 { "Update failed. Check your internet connection." },
             )
             runOnUiThread { say(message) }

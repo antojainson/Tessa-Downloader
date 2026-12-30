@@ -111,7 +111,7 @@ The Android app has the same look and options as the computer app:
 - A downloads list with pause, resume, search and delete
 - Subtitles, chapters and sponsor removal
 
-Files are saved in `Download/Tessa`, or a folder you choose under **Settings**. If a site stops working, open **Settings** and tap **Update downloader**.
+Files are saved in `Download/Tessa`, or a folder you choose under **Settings**. The app updates its downloader once a day, as sites change often. If a site stops working, open **Settings** and tap **Update downloader**.
 
 For private videos, Android can only use a `cookies.txt` file, not your browser's sign-in. There is no browser extension, and no iPhone app.
 

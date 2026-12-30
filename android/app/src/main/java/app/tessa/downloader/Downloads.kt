@@ -6,6 +6,7 @@ import android.net.Uri
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -63,6 +64,32 @@ object Downloads {
         Aria2c.getInstance().init(context.applicationContext)
         ready = true
     }
+
+    /** Held for reading while yt-dlp runs, and for writing while it is replaced. */
+    val downloader = ReentrantReadWriteLock()
+
+    /**
+     * Sites change often, and the yt-dlp that comes inside the app soon stops working with some,
+     * so the newest is fetched once a day. Null if it could not be replaced just now.
+     */
+    fun updateDownloader(context: Context): YoutubeDL.UpdateStatus? {
+        prepare(context)
+        // Not while a download is using it.
+        if (!downloader.writeLock().tryLock()) return null
+        try {
+            val status = YoutubeDL.getInstance()
+                .updateYoutubeDL(context.applicationContext, YoutubeDL.UpdateChannel.STABLE)
+            updates(context).edit().putLong("at", System.currentTimeMillis()).apply()
+            return status
+        } finally {
+            downloader.writeLock().unlock()
+        }
+    }
+
+    private fun updates(context: Context) = context.getSharedPreferences("downloader", Context.MODE_PRIVATE)
+
+    fun isDownloaderOld(context: Context) =
+        System.currentTimeMillis() - updates(context).getLong("at", 0) > 86_400_000L
 
     @Synchronized
     fun load(context: Context) {

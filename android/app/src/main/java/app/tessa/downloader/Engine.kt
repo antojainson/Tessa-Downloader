@@ -101,8 +101,21 @@ object Engine {
 
     private fun run(context: Context, item: Item, request: YoutubeDLRequest) {
         val run = item.run
-        YoutubeDL.getInstance().execute(request, item.process) { _, _, line ->
-            if (item.run == run) progress(item, line)
+        if (Downloads.isDownloaderOld(context)) {
+            item.speed = "Updating the downloader…"
+            // Without a connection the one already here has to do.
+            runCatching { Downloads.updateDownloader(context) }
+            item.speed = ""
+        }
+        val lock = Downloads.downloader.readLock()
+        lock.lock()
+        try {
+            if (item.run != run) return
+            YoutubeDL.getInstance().execute(request, item.process) { _, _, line ->
+                if (item.run == run) progress(item, line)
+            }
+        } finally {
+            lock.unlock()
         }
     }
 
