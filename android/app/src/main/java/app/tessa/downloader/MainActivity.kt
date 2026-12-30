@@ -137,6 +137,10 @@ class MainActivity : Activity() {
             addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, look.dp(34), look.dp(34))
             addView(look.heading("Tessa Downloader").apply { setPadding(look.dp(10), 0, 0, 0) }, look.share())
             val discord = look.button("Discord", primary = true) { browse(DISCORD) }
+            // Discord's own colour.
+            val blurple = Color.rgb(88, 101, 242)
+            discord.background = look.box(8, blurple, blurple)
+            discord.setTextColor(Color.WHITE)
             val mark = getDrawable(R.drawable.discord)!!.apply { setBounds(0, 0, look.dp(18), look.dp(18)) }
             discord.setCompoundDrawables(mark, null, null, null)
             discord.compoundDrawablePadding = look.dp(6)
@@ -147,7 +151,7 @@ class MainActivity : Activity() {
             // The PC sidebar's tint, laid along the bottom.
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(50, 70, 34), Color.rgb(34, 44, 28), Color.rgb(32, 49, 23)),
+                intArrayOf(Color.rgb(55, 52, 88), Color.rgb(36, 36, 52), Color.rgb(26, 43, 46)),
             ).apply {
                 cornerRadius = look.dp(16).toFloat()
                 setStroke(look.dp(1), look.white(34))
@@ -302,7 +306,7 @@ class MainActivity : Activity() {
         }
         card.addView(loginRow())
         card.addView(startRow())
-        if (Engine.isFile(link)) advanced(card, split = true)
+        if (Engine.isFile(link)) advanced(card)
         holder.addView(card, look.wide())
         if (appearing) Motion.enter(card)
     }
@@ -329,11 +333,6 @@ class MainActivity : Activity() {
         if (it != "None" && !isCookies(File(filesDir, "cookies.txt"))) pick(PICK_COOKIES)
     })
 
-    private fun splitRow() = look.row("Split", look.choice(Options.PARTS, settings.parts, Options::partsLabel) {
-        settings.parts = it
-        settings.save(this)
-    })
-
     private fun speedRow(name: String) = look.row(
         name, look.number(Options.SPEEDS, settings.speed, Options.MOST_SPEED, "KB/s", Options::speedLabel) {
             settings.speed = it
@@ -348,11 +347,10 @@ class MainActivity : Activity() {
         })
 
     /** A bar which opens and closes the advanced settings. */
-    private fun advanced(card: LinearLayout, split: Boolean) {
+    private fun advanced(card: LinearLayout) {
         val inside = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (advancedOpen) View.VISIBLE else View.GONE
-            if (split) addView(splitRow())
             addView(speedRow("Download speed"))
         }
         fun words() = (if (advancedOpen) "▼  " else "►  ") + tr("Advanced")
@@ -438,7 +436,7 @@ class MainActivity : Activity() {
             else say("Paste a magnet link or a link to a .torrent file")
         }, look.wide(top = 12))
         card.addView(startRow())
-        advanced(card, split = false)
+        advanced(card)
         page.addView(card, look.wide())
     }
 
@@ -650,7 +648,6 @@ class MainActivity : Activity() {
             addView(qualityRow())
         }
         section("Speed") {
-            addView(splitRow())
             addView(atOnceRow())
             addView(speedRow("Speed limit"))
         }

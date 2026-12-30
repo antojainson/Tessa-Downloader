@@ -27,8 +27,8 @@ class Look(val context: Context) {
     /** Words on the accent: white is hard to read on the logo's green. */
     val onAccent = Color.rgb(14, 22, 8)
     val highlight = Color.rgb(156, 210, 92)
-    val text = Color.rgb(232, 236, 229)
-    val muted = Color.rgb(172, 184, 164)
+    val text = Color.rgb(230, 231, 236)
+    val muted = Color.rgb(174, 177, 194)
     val green = Color.rgb(134, 198, 62)
     val red = Color.rgb(255, 122, 128)
     private val font: Typeface = context.resources.getFont(R.font.inter)

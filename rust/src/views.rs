@@ -8,7 +8,7 @@ use crate::engine::Format;
 use crate::history::{self, Item, Status};
 use crate::schedule;
 use crate::words::{self, fill, tr};
-use crate::{platform, App, LOGINS, PARTS, centred, engine, glass, parts_label, theme};
+use crate::{platform, App, LOGINS, centred, engine, glass, theme};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum View {
@@ -413,11 +413,11 @@ impl App {
             ui.ctx().load_texture("discord", pixels, options)
         }).clone();
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            // The white mark, darkened like the words beside it.
-            let image = egui::Image::new((icon.id(), vec2(20.0, 20.0))).tint(theme::ON_ACCENT);
-            let text = RichText::new("Discord").color(theme::ON_ACCENT).strong();
+            let image = egui::Image::new((icon.id(), vec2(20.0, 20.0)));
+            let text = RichText::new("Discord").color(egui::Color32::WHITE).strong();
+            // Discord's own colour.
             let button = egui::Button::image_and_text(image, text)
-                .fill(theme::accent())
+                .fill(egui::Color32::from_rgb(88, 101, 242))
                 .min_size(vec2(ui.available_width(), 34.0));
             if glass::button(ui, true, button).on_hover_text(DISCORD).clicked() {
                 // Opens in the default browser.
@@ -542,7 +542,7 @@ impl App {
             });
             if advanced {
                 ui.add_space(8.0);
-                self.advanced_bar(ui, true);
+                self.advanced_bar(ui);
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
@@ -1097,17 +1097,6 @@ impl App {
                 });
                 section(&mut columns[1], Sign::Bolt, tr("Speed"), 112.0, |ui| {
                     rows(ui, "settings_speed", |ui| {
-                        ui.label(tr("Split"));
-                        egui::ComboBox::from_id_salt("default_parts")
-                            .width(BOX)
-                            .selected_text(parts_label(self.parts))
-                            .show_ui(ui, |ui| {
-                                for parts in PARTS {
-                                    ui.selectable_value(&mut self.parts, parts, parts_label(parts));
-                                }
-                            });
-                        ui.end_row();
-
                         ui.label(tr("At a time"));
                         self.at_once_box(ui, "default_at_once");
                         ui.end_row();

@@ -26,8 +26,8 @@ object Options {
     }
 
     val AUDIO_RATES = listOf(320, 256, 192, 128, 96)
-    val PARTS = listOf(1, 4, 8, 16, 32)
-    fun partsLabel(parts: Int) = if (parts == 1) Words.tr("Normal") else Words.tr("{} parts", parts)
+    /** Every file is split over this many connections, for the most speed the site allows. */
+    const val PARTS = 16
 
     val AT_ONCE = listOf(0, 1, 2, 3, 4, 5)
     const val MOST_AT_ONCE = 50
@@ -54,7 +54,6 @@ data class Settings(
     var height: Int = 0,
     var fps: Int = 60,
     var audioKbps: Int = 192,
-    var parts: Int = 16,
     var speed: Int = 0,
     var atOnce: Int = 0,
     var subtitles: Boolean = false,
@@ -71,7 +70,7 @@ data class Settings(
 ) {
     fun json(): JSONObject = JSONObject()
         .put("format", format).put("height", height).put("fps", fps).put("audioKbps", audioKbps)
-        .put("split", parts).put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
+        .put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
         .put("chapters", chapters).put("sponsors", sponsors).put("login", login).put("folder", folder)
         .put("playlist", playlist).put("clipStart", clipStart).put("clipEnd", clipEnd).put("language", language)
 
@@ -85,7 +84,7 @@ data class Settings(
     companion object {
         fun from(json: JSONObject) = Settings(
             json.optString("format", "mp4"), json.optInt("height"), json.optInt("fps", 60),
-            json.optInt("audioKbps", 192), json.optInt("split", 16), json.optInt("speed"),
+            json.optInt("audioKbps", 192), json.optInt("speed"),
             json.optInt("atOnce"), json.optBoolean("subtitles"), json.optBoolean("chapters"),
             json.optBoolean("sponsors"), json.optString("login", "None"), json.optString("folder"),
             json.optBoolean("playlist"), json.optString("clipStart"), json.optString("clipEnd"), json.optString("language"),

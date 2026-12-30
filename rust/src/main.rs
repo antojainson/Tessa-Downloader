@@ -35,16 +35,8 @@ const LOGO: &[u8] = include_bytes!("../assets/logo.rgba");
 /// Discord's mark, white, 64 x 64 RGBA pixels (outline from the Simple Icons set).
 const DISCORD_ICON: &[u8] = include_bytes!("../assets/discord.rgba");
 
-/// Choices for how many connections a file is split over.
-const PARTS: [u32; 5] = [1, 4, 8, 16, 32];
-
-fn parts_label(parts: u32) -> String {
-    match parts {
-        // One connection, the way a browser downloads.
-        1 => tr("Normal").to_string(),
-        parts => fill("{} parts", &[&parts.to_string()]),
-    }
-}
+/// Every file is split over this many connections, for the most speed the site allows.
+const PARTS: u32 = 16;
 
 /// Speed limits offered, in kilobytes per second. 0 means no limit.
 const AUDIO_RATES: [u32; 5] = [320, 256, 192, 128, 96];
@@ -260,7 +252,6 @@ struct App {
     quality: Quality,
     format: Format,
     fps: Fps,
-    parts: u32,
     playlist: bool,
     clip_start: String,
     clip_end: String,
@@ -331,7 +322,6 @@ impl App {
             format: Format::Mp4,
             fps: Fps::Original,
             // Far faster than one connection, and the most aria2 makes to one server.
-            parts: 16,
             playlist: false,
             clip_start: String::new(),
             clip_end: String::new(),
@@ -343,13 +333,12 @@ impl App {
 
     fn preferences(&self) -> String {
         format!(
-            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nsplit={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\n",
+            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\n",
             self.folder,
             self.format.extension(),
             self.quality.label(),
             self.login,
             self.fps.label(),
-            self.parts,
             self.extras.speed_limit,
             self.extras.subtitles,
             self.extras.chapters,
@@ -378,11 +367,6 @@ impl App {
                 "fps" => {
                     if let Some(fps) = Fps::ALL.into_iter().find(|f| f.label() == value) {
                         self.fps = fps;
-                    }
-                }
-                "split" => {
-                    if let Some(parts) = PARTS.into_iter().find(|p| p.to_string() == value) {
-                        self.parts = parts;
                     }
                 }
                 "speed" => {
@@ -513,7 +497,7 @@ impl App {
             quality: self.quality,
             format: self.format,
             fps: self.fps,
-            parts: self.parts,
+            parts: PARTS,
             extras: self.extras,
             playlist: self.playlist,
             login: if torrent { "None" } else { self.login }.to_string(),
@@ -630,7 +614,7 @@ impl App {
             quality: self.quality,
             format: self.format,
             fps: self.fps,
-            parts: self.parts,
+            parts: PARTS,
             extras: self.extras,
             playlist: false,
             login: "None".to_string(),
@@ -1134,14 +1118,12 @@ impl App {
         // Only files and torrents have advanced settings, not videos or pictures.
         if engine::is_torrent(&self.link) || web::has_file_ending(&self.link) {
             ui.add_space(8.0);
-            // A torrent already comes from many places at once.
-            let split = !engine::is_torrent(&self.link);
-            self.advanced_bar(ui, split);
+            self.advanced_bar(ui);
         }
     }
 
     /// A bar across the pop-up which opens and closes the advanced settings.
-    fn advanced_bar(&mut self, ui: &mut egui::Ui, split: bool) {
+    fn advanced_bar(&mut self, ui: &mut egui::Ui) {
         let id = ui.scope_id().with("advanced_open");
         let mut open: bool = ui.data(|data| data.get_temp(id)).unwrap_or(false);
         let arrow = if open { "\u{25bc}" } else { "\u{25ba}" };
@@ -1155,28 +1137,15 @@ impl App {
         }
         if open {
             ui.add_space(8.0);
-            self.advanced(ui, split);
+            self.advanced(ui);
         }
     }
 
-    fn advanced(&mut self, ui: &mut egui::Ui, split: bool) {
+    fn advanced(&mut self, ui: &mut egui::Ui) {
         egui::Grid::new("advanced")
             .num_columns(2)
             .spacing([10.0, 10.0])
             .show(ui, |ui| {
-                if split {
-                    ui.label(tr("Split"));
-                    egui::ComboBox::from_id_salt("parts")
-                        .width(140.0)
-                        .selected_text(parts_label(self.parts))
-                        .show_ui(ui, |ui| {
-                            for parts in PARTS {
-                                ui.selectable_value(&mut self.parts, parts, parts_label(parts));
-                            }
-                        });
-                    ui.end_row();
-                }
-
                 ui.label(tr("Download speed"));
                 self.speed_box(ui, "speed", 140.0);
                 ui.end_row();
@@ -1261,7 +1230,6 @@ mod tests {
         first.format = Format::Flac;
         first.quality = Quality::P720;
         first.fps = Fps::F30;
-        first.parts = 16;
         first.extras = Extras { speed_limit: 1024, subtitles: true, chapters: true, skip_sponsors: true, audio_kbps: 320 };
         first.login = "firefox";
         words::choose("ta");

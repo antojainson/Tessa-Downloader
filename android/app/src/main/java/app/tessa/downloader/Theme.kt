@@ -28,7 +28,7 @@ class Backdrop : Drawable() {
         val h = bounds.height().toFloat()
         fade = LinearGradient(
             0f, 0f, 0f, h,
-            intArrayOf(Color.rgb(19, 24, 17), Color.rgb(14, 17, 13), Color.rgb(13, 15, 12), Color.rgb(13, 16, 12)),
+            intArrayOf(Color.rgb(19, 20, 27), Color.rgb(14, 15, 20), Color.rgb(13, 14, 18), Color.rgb(13, 14, 19)),
             floatArrayOf(0f, 0.22f, 0.6f, 1f), Shader.TileMode.CLAMP,
         )
         // A phone is narrow, so the lights are sized by its height.
@@ -36,9 +36,9 @@ class Backdrop : Drawable() {
             x * w, y * h, maxOf(size * h, 1f), colour, colour and 0x00FFFFFF, Shader.TileMode.CLAMP,
         )
         lights = listOf(
-            light(0.92f, 0.05f, 0.45f, Color.argb(34, 126, 186, 58)),
-            light(0.08f, 0.95f, 0.4f, Color.argb(26, 90, 170, 70)),
-            light(0.55f, 0.62f, 0.35f, Color.argb(22, 90, 150, 50)),
+            light(0.92f, 0.05f, 0.45f, Color.argb(34, 99, 102, 241)),
+            light(0.08f, 0.95f, 0.4f, Color.argb(26, 20, 180, 170)),
+            light(0.55f, 0.62f, 0.35f, Color.argb(22, 90, 90, 190)),
         )
     }
 

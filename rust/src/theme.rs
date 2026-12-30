@@ -36,22 +36,22 @@ const fn glow(r: u8, g: u8, b: u8, a: u8) -> Color32 {
 /// Words and marks drawn on the accent: white is hard to read on the logo's green.
 pub const ON_ACCENT: Color32 = rgb(14, 22, 8);
 
-/// Near-black with the logo's green.
+/// Near-black, with the logo's green for the controls.
 pub const PALETTES: [Palette; 1] = [Palette {
     name: "Prism",
     light: false,
-    fade: [(0.0, rgb(19, 24, 17)), (0.22, rgb(14, 17, 13)), (0.6, rgb(13, 15, 12)), (1.0, rgb(13, 16, 12))],
-    popup: rgb(27, 33, 25),
+    fade: [(0.0, rgb(19, 20, 27)), (0.22, rgb(14, 15, 20)), (0.6, rgb(13, 14, 18)), (1.0, rgb(13, 14, 19))],
+    popup: rgb(27, 29, 38),
     accent: rgb(126, 186, 58),
     highlight: rgb(156, 210, 92),
-    text: rgb(232, 236, 229),
-    muted: rgb(142, 152, 136),
-    glows: [glow(126, 186, 58, 22), glow(90, 170, 70, 16), glow(70, 120, 40, 14)],
+    text: rgb(230, 231, 236),
+    muted: rgb(139, 141, 156),
+    glows: [glow(99, 102, 241, 22), glow(20, 180, 170, 16), glow(60, 60, 130, 14)],
 }];
 
-/// The sidebar's tint: a deeper green at the top and the bottom.
+/// The sidebar's tint, from violet at the top to teal at the bottom.
 const SIDE: [(f32, Color32); 4] =
-    [(0.0, rgb(50, 70, 34)), (0.35, rgb(34, 44, 28)), (0.7, rgb(27, 32, 25)), (1.0, rgb(32, 49, 23))];
+    [(0.0, rgb(55, 52, 88)), (0.35, rgb(36, 36, 52)), (0.7, rgb(27, 29, 35)), (1.0, rgb(26, 43, 46))];
 /// The same as the sidebar's width in views.rs.
 const SIDE_WIDTH: f32 = 200.0;
 
@@ -72,9 +72,6 @@ fn veil(alpha: u8) -> Color32 {
 
 pub fn border() -> Color32 {
     veil(34)
-}
-pub fn accent() -> Color32 {
-    palette().accent
 }
 pub fn highlight() -> Color32 {
     palette().highlight

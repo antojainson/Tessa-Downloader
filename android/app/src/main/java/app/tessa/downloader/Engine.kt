@@ -271,13 +271,11 @@ object Engine {
             name += " clip"
         }
         addOption("-o", "${folder.absolutePath}/$name.%(ext)s")
-        if (settings.parts > 1) {
-            // The full path, or the library puts its own arguments in place of these.
-            addOption("--downloader", aria2Program(context).absolutePath)
-            val own = splitArgs(settings.parts) + "--ca-certificate=${certificates(context).absolutePath}"
-            addOption("--downloader-args", "aria2c:${own.joinToString(" ")}")
-            addOption("--concurrent-fragments", settings.parts)
-        }
+        // The full path, or the library puts its own arguments in place of these.
+        addOption("--downloader", aria2Program(context).absolutePath)
+        val own = splitArgs(Options.PARTS) + "--ca-certificate=${certificates(context).absolutePath}"
+        addOption("--downloader-args", "aria2c:${own.joinToString(" ")}")
+        addOption("--concurrent-fragments", Options.PARTS)
         if (settings.speed > 0) addOption("--limit-rate", "${settings.speed}K")
         // A clip's subtitles and chapters would no longer line up with it.
         if (!clip) {
@@ -329,7 +327,7 @@ object Engine {
                 "--ca-certificate=${certificates(context).absolutePath}",
                 "--max-overall-download-limit=${settings.speed}K",
             )
-            command += splitArgs(settings.parts)
+            command += splitArgs(Options.PARTS)
             command += more
             // "--" stops a link from ever being read as an option.
             command += listOf("--", link)
