@@ -146,6 +146,46 @@ fn runner(ui: &egui::Ui, bar: egui::Rect, progress: f32, color: egui::Color32) {
     }
 }
 
+/// A ring which draws itself, then the mark inside it. `part` goes from 0 to 1.
+fn tick(painter: &egui::Painter, middle: egui::Pos2, part: f32, color: egui::Color32) {
+    let line = egui::Stroke::new(1.8, color);
+    let turn = (part * 2.0).min(1.0) * std::f32::consts::TAU;
+    let ring: Vec<egui::Pos2> = (0..=32)
+        .map(|step| {
+            let angle = turn * step as f32 / 32.0 - std::f32::consts::FRAC_PI_2;
+            middle + vec2(angle.cos(), angle.sin()) * 8.0
+        })
+        .collect();
+    painter.add(egui::Shape::line(ring, line));
+    let mark = (part * 2.0 - 1.0).clamp(0.0, 1.0);
+    if mark > 0.0 {
+        let start = middle + vec2(-3.5, 0.0);
+        let low = middle + vec2(-1.0, 2.8);
+        painter.line_segment([start, start.lerp(low, (mark * 2.0).min(1.0))], line);
+        if mark > 0.5 {
+            painter.line_segment([low, low.lerp(middle + vec2(4.0, -2.8), mark * 2.0 - 1.0)], line);
+        }
+    }
+}
+
+/// An arrow bobbing over an empty list.
+fn bouncing_arrow(ui: &mut egui::Ui) {
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), egui::Sense::hover());
+    let time = ui.input(|input| input.time);
+    let lift = (time * 4.0).sin() as f32 * 5.0;
+    let middle = rect.center() + vec2(0.0, lift);
+    let line = egui::Stroke::new(2.2, theme::highlight());
+    let point = |x: f32, y: f32| middle + vec2(x, y);
+    let painter = ui.painter();
+    painter.line_segment([point(0.0, -13.0), point(0.0, 6.0)], line);
+    painter.line_segment([point(-8.0, -2.0), point(0.0, 6.0)], line);
+    painter.line_segment([point(8.0, -2.0), point(0.0, 6.0)], line);
+    // The tray stays still.
+    let tray = rect.center() + vec2(0.0, 17.0);
+    painter.line_segment([tray - vec2(12.0, 0.0), tray + vec2(12.0, 0.0)], line);
+    ui.ctx().request_repaint_after(Duration::from_millis(33));
+}
+
 /// Picks the speed and the time left out of a progress message.
 fn speed_and_time(status: &str) -> (&str, &str) {
     let (first, left) = status.split_once(", ").unwrap_or((status, ""));
@@ -332,6 +372,22 @@ fn muted(text: impl Into<String>) -> RichText {
 }
 
 impl App {
+    /// A newly opened page fades in while it rises into place.
+    fn enter_page(&mut self, ui: &mut egui::Ui) {
+        let now = ui.input(|input| input.time);
+        if self.opened.0 != self.view {
+            self.opened = (self.view, now);
+        }
+        let part = ((now - self.opened.1) / 0.25).clamp(0.0, 1.0) as f32;
+        if part < 1.0 {
+            // Quick at first, then settling.
+            let eased = 1.0 - (1.0 - part).powi(3);
+            ui.multiply_opacity(eased);
+            ui.add_space((1.0 - eased) * 18.0);
+            ui.ctx().request_repaint();
+        }
+    }
+
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         let logo = self.logo.get_or_insert_with(|| {
@@ -786,6 +842,9 @@ impl App {
 
         if shown.is_empty() {
             ui.add_space(24.0);
+            if search.is_empty() {
+                bouncing_arrow(ui);
+            }
             ui.vertical_centered(|ui| {
                 ui.label(muted(tr(if search.is_empty() {
                     "No downloads yet."
@@ -860,14 +919,23 @@ impl App {
                 ui.vertical(|ui| {
                     // A running download needs room for its runner.
                     ui.add_space(if active { 17.0 } else { 20.0 });
+                    // Glides to each new number instead of jumping.
+                    let id = ui.scope_id().with("progress");
+                    let smooth = ui.ctx().animate_value_with_time(id, progress, 0.4);
+                    let completed = item.status == Status::Completed;
+                    let done = ui.ctx().animate_bool_with_time(id.with("done"), completed, 0.6);
                     let bar = ui.add(
-                        egui::ProgressBar::new(progress)
-                            .desired_width(PROGRESS - 10.0)
+                        egui::ProgressBar::new(smooth)
+                            // A finished one leaves room for its tick.
+                            .desired_width(PROGRESS - if completed { 32.0 } else { 10.0 })
                             .desired_height(5.0)
                             .fill(color),
                     );
                     if active {
-                        runner(ui, bar.rect, progress, color);
+                        runner(ui, bar.rect, smooth, color);
+                    }
+                    if completed {
+                        tick(ui.painter(), bar.rect.right_center() + vec2(13.0, 0.0), done, color);
                     }
                     // Only notes such as "Converting to 30 fps...", not speed or time.
                     if let Some(running) = running.filter(|running| running.status.ends_with("...")) {
@@ -1088,6 +1156,9 @@ impl App {
                 if glass::button(ui, !busy, egui::Button::new(tr("Clear download list"))).clicked() {
                     self.confirm_clear = true;
                 }
+                if self.updating.is_some() {
+                    ui.spinner();
+                }
                 if self.confirmed_preferences == self.preferences() {
                     ui.label(muted(tr("Settings saved.")));
                 }
@@ -1229,6 +1300,7 @@ impl eframe::App for App {
                 bottom: 12,
             }))
             .show(ui, |ui| {
+                self.enter_page(ui);
                 if matches!(self.view, View::Download | View::Torrents) {
                     glass::card(ui, |ui| {
                         ui.set_width(ui.available_width());

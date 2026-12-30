@@ -39,16 +39,15 @@ class Look(val context: Context) {
 
     fun share(left: Int = 0) = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(left) }
 
-    fun glass(radius: Int, tint: Int = Color.WHITE, top: Int = 34, bottom: Int = 14) =
-        Glass(dp(radius).toFloat(), dp(1).toFloat() * 1.2f, tint, top, bottom)
+    fun box(radius: Int, fill: Int, line: Int = white(34)) = panel(dp(radius).toFloat(), fill, line, dp(1))
 
-    /** The window behind the glass. */
-    fun background() = Liquid()
+    /** The window behind the panels. */
+    fun background() = Backdrop()
 
-    /** A glass panel. */
+    /** A panel. */
     fun card() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = glass(26)
+        background = box(16, white(14), white(38))
         setPadding(dp(16), dp(16), dp(16), dp(16))
     }
 
@@ -72,11 +71,12 @@ class Look(val context: Context) {
             setTextColor(Color.WHITE)
             setTypeface(font, Typeface.BOLD)
         }
-        val fill: Drawable = if (primary) glass(22, accent, 235, 165) else glass(22, top = 46, bottom = 18)
+        val fill: Drawable = if (primary) box(8, accent, accent) else box(8, white(20))
         background = RippleDrawable(ColorStateList.valueOf(white(60)), fill, null)
         minHeight = dp(44)
         setPadding(dp(14), dp(8), dp(14), dp(8))
         setOnClickListener { press() }
+        Motion.press(this)
     }
 
     fun input(hint: String, value: String = "", change: (String) -> Unit = {}) = EditText(context).apply {
@@ -88,7 +88,7 @@ class Look(val context: Context) {
         setHintTextColor(muted)
         setSingleLine()
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        background = glass(18, Color.BLACK, 70, 45)
+        background = box(8, Color.argb(80, 0, 0, 0))
         setPadding(dp(12), dp(10), dp(12), dp(10))
         addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable) = change(s.toString())

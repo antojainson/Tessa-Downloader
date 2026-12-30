@@ -214,6 +214,8 @@ struct App {
     applied_theme: &'static str,
     /// The language whose fonts are loaded.
     font_language: &'static str,
+    /// The page on screen and when it was opened, to bring it in gently.
+    opened: (View, f64),
     /// Files found on a web page, waiting to be picked.
     found: Vec<String>,
     /// The pop-up with the download options.
@@ -295,6 +297,7 @@ impl App {
             theme: theme::PALETTES[0].name,
             applied_theme: theme::PALETTES[0].name,
             font_language: "",
+            opened: (View::Download, f64::NEG_INFINITY),
             found: Vec::new(),
             options_open: false,
             warning: None,
@@ -1584,7 +1587,7 @@ mod tests {
     fn a_clip_box_takes_digits_from_the_keyboard() {
         let ctx = egui::Context::default();
         let mut digits = String::new();
-        let mut send = |events: Vec<egui::Event>, digits: &mut String| {
+        let send = |events: Vec<egui::Event>, digits: &mut String| {
             let input = egui::RawInput { events, ..Default::default() };
             let mut output = ctx.run_ui(input, |ui| time_box(ui, "box", digits));
             output.textures_delta.clear();

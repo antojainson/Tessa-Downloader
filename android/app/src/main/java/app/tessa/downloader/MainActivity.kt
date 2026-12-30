@@ -6,7 +6,8 @@ import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,13 +17,13 @@ import android.provider.DocumentsContract
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -62,9 +63,12 @@ class MainActivity : Activity() {
     private val rows = HashMap<Int, Row>()
 
     private class Row(
-        val box: LinearLayout, val name: TextView, val status: TextView, val bar: ProgressBar,
+        val box: LinearLayout, val name: TextView, val status: TextView, val bar: Motion.Bar,
         val size: TextView, val speed: TextView, val action: TextView,
     )
+
+    /** The list has not been filled yet, so its rows come in one after another. */
+    private var fresh = false
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -140,7 +144,14 @@ class MainActivity : Activity() {
             addView(discord)
         }
         val bottom = LinearLayout(this).apply {
-            background = look.glass(30)
+            // The PC sidebar's tint, laid along the bottom.
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(55, 52, 88), Color.rgb(36, 36, 52), Color.rgb(26, 43, 46)),
+            ).apply {
+                cornerRadius = look.dp(16).toFloat()
+                setStroke(look.dp(1), look.white(34))
+            }
             setPadding(look.dp(6), look.dp(6), look.dp(6), look.dp(6))
         }
         listOf("Download", "Torrents", "Downloads", "Settings").forEachIndexed { index, name ->
@@ -183,6 +194,8 @@ class MainActivity : Activity() {
     }
 
     private fun open(index: Int) {
+        // Drawing the same page again, after a choice, does not animate.
+        val moved = index != tab || page.childCount == 0
         tab = index
         page.removeAllViews()
         rows.clear()
@@ -199,10 +212,14 @@ class MainActivity : Activity() {
             val colour = if (i == index) look.highlight else look.muted
             icon.colour = colour
             words.setTextColor(if (i == index) look.text else look.muted)
-            (icon.parent as View).background = if (i == index) look.glass(24, look.accent, 120, 70) else null
+            (icon.parent as View).background = if (i == index) look.box(8, look.white(44), look.highlight) else null
+            if (i == index && moved) Motion.press(icon.parent as View)
         }
         scroll.scrollTo(0, 0)
+        fresh = true
         show()
+        fresh = false
+        if (moved) for (i in 0 until page.childCount) Motion.enter(page.getChildAt(i), i * 40L)
     }
 
     // ---- Link to download ----
@@ -260,6 +277,7 @@ class MainActivity : Activity() {
     /** The choices for the link in the box, shown once there is one. */
     private fun showOptions() {
         val holder = options ?: return
+        val appearing = holder.childCount == 0
         holder.removeAllViews()
         if (Downloads.linkIn(link) == null) return
         val card = look.card()
@@ -286,6 +304,7 @@ class MainActivity : Activity() {
         card.addView(startRow())
         if (Engine.isFile(link)) advanced(card, split = true)
         holder.addView(card, look.wide())
+        if (appearing) Motion.enter(card)
     }
 
     private fun qualityRow(): View = if (Options.isAudio(settings.format)) {
@@ -393,7 +412,19 @@ class MainActivity : Activity() {
         link = ""
         torrentLink = ""
         picture = null
-        open(2)
+        flyToDownloads()
+    }
+
+    /** The new download's icon arcs to the Downloads tab, which then opens. */
+    private fun flyToDownloads() {
+        val window = window.decorView as ViewGroup
+        val to = (tabs[2].first.parent as View).let { entry ->
+            val at = IntArray(2).also(entry::getLocationInWindow)
+            floatArrayOf(at[0] + entry.width / 2f, at[1] + entry.height / 2f)
+        }
+        // Empties the form at once, so it cannot be sent twice.
+        open(tab)
+        Motion.fly(window, floatArrayOf(window.width / 2f, window.height * 0.45f), to, look.highlight) { open(2) }
     }
 
     // ---- Torrents ----
@@ -432,10 +463,7 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         val status = look.label("", 12f, look.muted)
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressTintList = ColorStateList.valueOf(look.accent)
-        }
+        val bar = Motion.Bar(this)
         val size = look.label("", 12f, look.muted)
         val speed = look.label("", 12f, look.muted).apply { gravity = Gravity.END }
         fun flat(words: String, press: () -> Unit) = look.button(words) { press() }.apply { minHeight = look.dp(36) }
@@ -525,10 +553,19 @@ class MainActivity : Activity() {
         val items = Downloads.items.filter { it.name.contains(search, ignoreCase = true) }.sortedBy { it.id }
         for (id in rows.keys - items.map { it.id }.toSet()) list.removeView(rows.remove(id)?.box)
         for (item in items) {
-            val row = rows.getOrPut(item.id) { row(item).also { list.addView(it.box, 0, look.wide(top = 10)) } }
+            val row = rows.getOrPut(item.id) {
+                row(item).also {
+                    list.addView(it.box, 0, look.wide(top = 10))
+                    Motion.enter(it.box, if (fresh) minOf(list.childCount, 6) * 50L else 0L)
+                }
+            }
             row.name.text = item.name
-            row.bar.progress = item.percent
-            row.bar.visibility = if (item.finished) View.GONE else View.VISIBLE
+            val done = item.state == State.DONE
+            row.bar.set(
+                item.percent, item.state == State.ACTIVE, done,
+                if (done) look.green else if (item.state == State.ACTIVE) look.highlight else look.muted,
+            )
+            row.bar.visibility = if (item.finished && !done) View.GONE else View.VISIBLE
             row.status.text = when (item.state) {
                 State.ACTIVE, State.PAUSED, State.DONE -> "${tr(item.state.label)} · ${item.percent}%"
                 State.FAILED -> "${tr("Failed")}: ${tr(item.note)}"
