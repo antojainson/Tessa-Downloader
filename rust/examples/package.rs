@@ -107,7 +107,7 @@ fn main() -> Outcome {
         return Err("Build failed".into());
     }
     let app = dist.join("Tessa Downloader.exe");
-    fs::copy(project.join("target/release/video-downloader.exe"), &app)?;
+    fs::copy(project.join("target/release/tessa-downloader.exe"), &app)?;
     println!("Ready: {}", app.display());
     Ok(())
 }

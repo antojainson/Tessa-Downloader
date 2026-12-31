@@ -35,7 +35,7 @@ jobs:
       - name: Check that the app stays open
         run: |
           status=0
-          xvfb-run -a timeout 15 target/release/video-downloader > run.log 2>&1 || status=$?
+          xvfb-run -a timeout 15 target/release/tessa-downloader > run.log 2>&1 || status=$?
           if [ "$status" != 124 ]; then tail -20 run.log | sed 's/^/::error::/'; exit 1; fi
       - name: Pack
         run: |
@@ -43,7 +43,7 @@ jobs:
           trap 'echo "::error::Failed: $BASH_COMMAND"' ERR
           out="$RUNNER_TEMP/Tessa-Downloader"
           mkdir -p "$out/browser-extension"
-          cp target/release/video-downloader "$out/Tessa Downloader"
+          cp target/release/tessa-downloader "$out/Tessa Downloader"
           cp extension/* "$out/browser-extension/"
           cp ../LICENSE "$out/LICENSE.txt"
           curl -fsSL "$YTDLP/yt-dlp_linux" -o "$out/yt-dlp"
@@ -117,7 +117,7 @@ jobs:
           bin="$app/Contents/MacOS"
           res="$app/Contents/Resources"
           mkdir -p "$bin" "$res/browser-extension"
-          lipo -create -output "$bin/Tessa Downloader" target/{aarch64,x86_64}-apple-darwin/release/video-downloader
+          lipo -create -output "$bin/Tessa Downloader" target/{aarch64,x86_64}-apple-darwin/release/tessa-downloader
           cp extension/* "$res/browser-extension/"
           ln -s ../Resources/browser-extension "$bin/browser-extension"
           cp ../LICENSE "$res/LICENSE.txt"
