@@ -48,7 +48,6 @@ Tanpa penurunan mutu
 Hanya jika diubah
 Simpan setelan
 Setelan disimpan.
-Perbarui pengunduh
 Klik dan ketik batasnya. 1024 KB/s sama dengan 1 MB/s.
 Klik dan ketik berapa file sekaligus
 Kustom

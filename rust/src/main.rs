@@ -39,7 +39,7 @@ const DISCORD_ICON: &[u8] = include_bytes!("../assets/discord.rgba");
 const PARTS: u32 = 16;
 
 /// Speed limits offered, in kilobytes per second. 0 means no limit.
-const AUDIO_RATES: [u32; 5] = [320, 256, 192, 128, 96];
+const AUDIO_RATES: [u32; 6] = [engine::ORIGINAL_AUDIO, 320, 256, 192, 128, 96];
 
 /// Choices for how many downloads run together. 0 is all of them.
 const AT_ONCE: [u32; 6] = [0, 1, 2, 3, 4, 5];
@@ -251,6 +251,11 @@ struct App {
     folder: String,
     quality: Quality,
     format: Format,
+    /// The file types last chosen for video and for audio.
+    video_format: Format,
+    audio_format: Format,
+    /// What the pop-up was told to download: audio (true) or video. None until asked.
+    kind: Option<bool>,
     fps: Fps,
     playlist: bool,
     clip_start: String,
@@ -320,6 +325,9 @@ impl App {
             folder: folder.to_string_lossy().into_owned(),
             quality: Quality::Best,
             format: Format::Mp4,
+            video_format: Format::Mp4,
+            audio_format: Format::Mp3,
+            kind: None,
             fps: Fps::Original,
             // Far faster than one connection, and the most aria2 makes to one server.
             playlist: false,
@@ -333,7 +341,7 @@ impl App {
 
     fn preferences(&self) -> String {
         format!(
-            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\n",
+            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\nvideo={}\naudio_format={}\n",
             self.folder,
             self.format.extension(),
             self.quality.label(),
@@ -346,7 +354,9 @@ impl App {
             self.playlist,
             self.extras.audio_kbps,
             self.at_once,
-            words::chosen().code
+            words::chosen().code,
+            self.video_format.extension(),
+            self.audio_format.extension()
         )
     }
 
@@ -356,7 +366,7 @@ impl App {
                 "folder" if !value.is_empty() => self.folder = value.to_string(),
                 "format" => {
                     if let Some(format) = Format::ALL.into_iter().find(|f| f.extension() == value) {
-                        self.format = format;
+                        self.set_format(format);
                     }
                 }
                 "quality" => {
@@ -400,9 +410,43 @@ impl App {
                     }
                 }
                 "language" => words::choose(value),
+                "video" => {
+                    if let Some(format) = Format::ALL.into_iter().find(|f| f.extension() == value && !f.is_audio()) {
+                        self.video_format = format;
+                    }
+                }
+                "audio_format" => {
+                    if let Some(format) = Format::ALL.into_iter().find(|f| f.extension() == value && f.is_audio()) {
+                        self.audio_format = format;
+                    }
+                }
                 _ => {}
             }
         }
+    }
+
+    /// Chooses the format, and remembers it as the video or audio one.
+    fn set_format(&mut self, format: Format) {
+        self.format = format;
+        if format.is_audio() {
+            self.audio_format = format;
+        } else {
+            self.video_format = format;
+        }
+    }
+
+    /// Whether the link is a video or a page, which can be saved as video or as audio.
+    fn has_kinds(&self) -> bool {
+        !self.picture && !engine::is_torrent(&self.link) && !web::has_file_ending(&self.link)
+    }
+
+    /// The pop-up's "Video" or "Audio" button. The quality starts at the original.
+    fn take_kind(&mut self, audio: bool) {
+        self.kind = Some(audio);
+        self.format = if audio { self.audio_format } else { self.video_format };
+        self.quality = Quality::Original;
+        self.fps = Fps::Original;
+        self.extras.audio_kbps = engine::ORIGINAL_AUDIO;
     }
 
     fn load_preferences(&mut self) {
@@ -690,6 +734,7 @@ impl App {
     fn offer(&mut self, link: String) {
         self.options_open = engine::can_download(&link);
         self.picture = engine::has_picture_name(&link);
+        self.kind = None;
         self.checking = None;
         self.sizes.clear();
         if self.options_open && !engine::is_torrent(&link) {
@@ -932,12 +977,11 @@ impl App {
     }
 
     /// The bitrate of an audio file. FLAC and WAV keep everything, so have none.
-    fn audio_box(&mut self, ui: &mut egui::Ui, salt: &str) {
-        if matches!(self.format, Format::Flac | Format::Wav) {
-            ui.label(tr("Lossless"));
-            return;
-        }
-        let label = |rate| format!("{rate} kbps");
+    fn audio_box(&mut self, ui: &mut egui::Ui, salt: &str, format: Format) {
+        let label = |rate| match rate {
+            engine::ORIGINAL_AUDIO => tr("Original").to_string(),
+            rate => format!("{rate} kbps"),
+        };
         let chosen = if self.extras.audio_kbps == 0 { 192 } else { self.extras.audio_kbps };
         ui.horizontal(|ui| {
             egui::ComboBox::from_id_salt(salt)
@@ -950,8 +994,13 @@ impl App {
                         }
                     }
                 });
-            // A site's own AAC or Opus audio is kept without converting.
-            if self.format != Format::Mp3 {
+            if chosen == engine::ORIGINAL_AUDIO {
+                return;
+            }
+            if matches!(format, Format::Flac | Format::Wav) {
+                ui.label(tr("Lossless"));
+            } else if format != Format::Mp3 {
+                // A site's own AAC or Opus audio is kept without converting.
                 ui.label(egui::RichText::new(tr("Used only if converting")).color(theme::muted()));
             }
         });
@@ -1060,25 +1109,38 @@ impl App {
                     return;
                 }
 
-                ui.label(tr("Format"));
-                egui::ComboBox::from_id_salt("format")
-                    .selected_text(format_label(self.format))
-                    .height(320.0)
-                    .show_ui(ui, |ui| {
-                        for format in Format::ALL {
-                            ui.selectable_value(&mut self.format, format, format_label(format));
-                        }
-                    });
-                ui.end_row();
+                if let Some(audio) = self.kind.filter(|_| self.has_kinds()) {
+                    let original = if audio {
+                        ui.label(tr("Audio quality"));
+                        self.audio_box(ui, "audio", self.format);
+                        self.extras.audio_kbps == engine::ORIGINAL_AUDIO
+                    } else {
+                        ui.label(tr("Quality"));
+                        self.quality_box(ui, "quality");
+                        self.quality == Quality::Original
+                    };
+                    ui.end_row();
 
-                if self.format.is_audio() {
-                    ui.label(tr("Audio quality"));
-                    self.audio_box(ui, "audio");
-                } else {
-                    ui.label(tr("Quality"));
-                    self.quality_box(ui, "quality");
+                    if original {
+                        ui.label("");
+                        let note = tr("Original keeps the file type the site uses.");
+                        ui.label(egui::RichText::new(note).color(theme::muted()));
+                    } else {
+                        ui.label(tr("Format"));
+                        egui::ComboBox::from_id_salt("format")
+                            .selected_text(format_label(self.format))
+                            .height(320.0)
+                            .show_ui(ui, |ui| {
+                                for format in Format::ALL.into_iter().filter(|f| f.is_audio() == audio) {
+                                    let chosen = self.format == format;
+                                    if ui.selectable_label(chosen, format_label(format)).clicked() {
+                                        self.set_format(format);
+                                    }
+                                }
+                            });
+                    }
+                    ui.end_row();
                 }
-                ui.end_row();
 
                 ui.label("");
                 ui.checkbox(
@@ -1224,11 +1286,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn video_or_audio_starts_at_the_original() {
+        let mut app = App::new();
+        app.link = "https://youtu.be/a".into();
+        app.picture = false;
+        assert!(app.has_kinds());
+        app.set_format(Format::Mkv);
+        app.set_format(Format::Flac);
+        app.quality = Quality::P720;
+        app.take_kind(false);
+        assert_eq!((app.format, app.quality), (Format::Mkv, Quality::Original));
+        app.take_kind(true);
+        assert_eq!((app.format, app.extras.audio_kbps), (Format::Flac, engine::ORIGINAL_AUDIO));
+        app.link = "https://site.test/a.zip".into();
+        assert!(!app.has_kinds());
+    }
+
+    #[test]
     fn preferences_come_back() {
         let mut first = App::new();
         first.folder = r"C:\a=b".into();
         first.format = Format::Flac;
         first.quality = Quality::P720;
+        first.video_format = Format::Webm;
+        first.audio_format = Format::Opus;
         first.fps = Fps::F30;
         first.extras = Extras { speed_limit: 1024, subtitles: true, chapters: true, skip_sponsors: true, audio_kbps: 320 };
         first.login = "firefox";

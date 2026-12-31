@@ -48,7 +48,6 @@ Verlustfrei
 Nur beim Umwandeln
 Speichern
 Einstellungen gespeichert.
-Downloader aktualisieren
 Klicken und Limit eingeben. 1024 KB/s sind 1 MB/s.
 Klicken und Anzahl gleichzeitiger Dateien eingeben
 Eigene

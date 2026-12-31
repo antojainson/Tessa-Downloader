@@ -48,7 +48,6 @@ Lossless
 Used only if converting
 Save settings
 Settings saved.
-Update downloader
 Click and type the limit. 1024 KB/s is 1 MB/s.
 Click and type how many files at once
 Custom

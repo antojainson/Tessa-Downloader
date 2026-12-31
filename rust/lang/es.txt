@@ -48,7 +48,6 @@ Sin pérdida
 Solo si se convierte
 Guardar ajustes
 Ajustes guardados.
-Actualizar descargador
 Haz clic y escribe el límite. 1024 KB/s es 1 MB/s.
 Haz clic y escribe cuántos archivos a la vez
 Personalizado

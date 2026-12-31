@@ -48,7 +48,6 @@ Sans perte
 Seulement si conversion
 Enregistrer
 Réglages enregistrés.
-Mettre à jour le téléchargeur
 Cliquez et tapez la limite. 1024 Ko/s font 1 Mo/s.
 Cliquez et tapez le nombre de fichiers à la fois
 Personnalisé

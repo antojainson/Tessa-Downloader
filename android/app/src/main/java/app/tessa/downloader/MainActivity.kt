@@ -54,6 +54,9 @@ class MainActivity : Activity() {
     private var advancedOpen = false
     private var linkBox: EditText? = null
     private var options: LinearLayout? = null
+    private var downloadButton: View? = null
+    /** A link, and whether its audio (true) or video was asked for. */
+    private var kind: Pair<String, Boolean>? = null
     private var picture: String? = null
     private val check = Runnable { checkPicture() }
 
@@ -257,7 +260,9 @@ class MainActivity : Activity() {
             addView(look.button("Paste") { pasted { box.setText(it) } }, look.share())
             addView(look.button("Clear") { box.setText("") }, look.share(left = 8))
         }, look.wide(top = 8))
-        card.addView(look.button("Download", primary = true) { startLink(link) }, look.wide(top = 12))
+        val main = look.button("Download", primary = true) { startLink(link) }
+        downloadButton = main
+        card.addView(main, look.wide(top = 12))
         page.addView(card, look.wide())
         options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(options, look.wide(top = 12))
@@ -283,18 +288,29 @@ class MainActivity : Activity() {
         val holder = options ?: return
         val appearing = holder.childCount == 0
         holder.removeAllViews()
+        val size = picture
+        // Files and pictures have no video or audio to choose between.
+        val hasKinds = size == null && Downloads.linkIn(link) != null && !Engine.isFile(link)
+        val audio = kind?.takeIf { it.first == link }?.second
+        // Nothing can be downloaded until one of them is chosen.
+        downloadButton?.visibility = if (hasKinds && audio == null) View.GONE else View.VISIBLE
         if (Downloads.linkIn(link) == null) return
         val card = look.card()
-        val size = picture
+        if (hasKinds) {
+            card.addView(LinearLayout(this).apply {
+                addView(look.button("Video", primary = audio != true) { takeKind(false) }, look.share())
+                addView(look.button("Audio", primary = audio != false) { takeKind(true) }, look.share(left = 8))
+            }, look.wide())
+            if (audio == null) {
+                holder.addView(card, look.wide())
+                if (appearing) Motion.enter(card)
+                return
+            }
+        }
         if (size != null) {
             card.addView(look.row("Picture", look.label(size)))
         } else {
-            card.addView(look.row("Format", look.choice(Options.FORMATS, settings.format, Options::formatLabel) {
-                settings.format = it
-                settings.save(this)
-                showOptions()
-            }))
-            card.addView(qualityRow())
+            if (audio != null && hasKinds) kindRows(card, audio)
             card.addView(look.tick("Download everything: whole playlist, or all pictures on a page", settings.playlist) {
                 settings.playlist = it
             }, look.wide(top = 8))
@@ -311,18 +327,43 @@ class MainActivity : Activity() {
         if (appearing) Motion.enter(card)
     }
 
-    private fun qualityRow(): View = if (Options.isAudio(settings.format)) {
-        look.row("Audio quality", look.choice(Options.AUDIO_RATES, settings.audioKbps, { "$it kbps" }) {
-            settings.audioKbps = it
-            settings.save(this)
-        })
-    } else {
-        val now = settings.height to settings.fps
-        look.row("Quality", look.choice(Options.QUALITIES, now, { Options.qualityLabel(it.first, it.second) }) {
-            settings.height = it.first
-            settings.fps = it.second
-            settings.save(this)
-        })
+    /** The "Video" or "Audio" button. The quality starts at the original. */
+    private fun takeKind(audio: Boolean) {
+        if (kind == link to audio) return
+        kind = link to audio
+        settings.format = if (audio) settings.audioFormat else settings.videoFormat
+        settings.height = Options.ORIGINAL
+        settings.fps = 0
+        settings.audioKbps = Options.ORIGINAL_AUDIO
+        showOptions()
+    }
+
+    /** The quality, and the file type unless the original one is kept. */
+    private fun kindRows(card: LinearLayout, audio: Boolean) {
+        val original = if (audio) {
+            card.addView(look.row("Audio quality", look.choice(Options.AUDIO_RATES, settings.audioKbps, Options::audioLabel) {
+                settings.audioKbps = it
+                showOptions()
+            }))
+            settings.audioKbps == Options.ORIGINAL_AUDIO
+        } else {
+            val now = settings.height to settings.fps
+            card.addView(look.row("Quality", look.choice(Options.QUALITIES, now, { Options.qualityLabel(it.first, it.second) }) {
+                settings.height = it.first
+                settings.fps = it.second
+                showOptions()
+            }))
+            settings.height == Options.ORIGINAL
+        }
+        if (original) {
+            card.addView(look.label("Original keeps the file type the site uses.", 12f, look.muted), look.wide(top = 4))
+        } else {
+            val formats = Options.FORMATS.filter { Options.isAudio(it) == audio }
+            card.addView(look.row("Format", look.choice(formats, settings.format, Options::formatLabel) {
+                settings.choose(it)
+                settings.save(this)
+            }))
+        }
     }
 
     private fun startRow() = look.row("Start at", look.input("hh:mm", startAt) { startAt = it })
@@ -638,14 +679,6 @@ class MainActivity : Activity() {
                     open(3)
                 }, look.share(left = 8))
             }, look.wide(top = 8))
-        }
-        section("Video and audio") {
-            addView(look.row("Format", look.choice(Options.FORMATS, settings.format, Options::formatLabel) {
-                settings.format = it
-                settings.save(this@MainActivity)
-                open(3)
-            }))
-            addView(qualityRow())
         }
         section("Speed") {
             addView(atOnceRow())

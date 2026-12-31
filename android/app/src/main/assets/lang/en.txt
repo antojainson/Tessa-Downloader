@@ -97,3 +97,7 @@ Saving…
 Nothing was downloaded
 Unknown error
 {} is not a time. Use 24-hour hh:mm, such as 23:30.
+Original
+Video
+Audio
+Original keeps the file type the site uses.

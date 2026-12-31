@@ -228,11 +228,18 @@ object Engine {
         addOption("--no-mtime")
         addOption(if (settings.playlist) "--yes-playlist" else "--no-playlist")
         val format = settings.format
-        if (Options.isAudio(format)) {
+        val original = !Options.isAudio(format) && settings.height == Options.ORIGINAL
+        if (original) {
+            // The format and frame rate do not apply: the video stays as the site has it.
+            addOption("-f", "bv*+ba/b")
+        } else if (Options.isAudio(format)) {
             addOption("-f", "ba/b")
             addOption("-x")
-            addOption("--audio-format", format)
-            addOption("--audio-quality", "${settings.audioKbps}K")
+            // Without a format named, the site's audio is copied as it is.
+            if (settings.audioKbps != Options.ORIGINAL_AUDIO) {
+                addOption("--audio-format", format)
+                addOption("--audio-quality", "${settings.audioKbps}K")
+            }
         } else {
             val codecs = if (format == "webm") "vcodec:vp9,acodec:opus" else "vcodec:h264,acodec:aac"
             val rate = if (settings.fps > 0) "fps:${settings.fps}," else ""

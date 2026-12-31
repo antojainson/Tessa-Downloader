@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use eframe::egui::{self, Align, Layout, RichText, vec2};
 
-use crate::engine::Format;
 use crate::history::{self, Item, Status};
 use crate::schedule;
 use crate::words::{self, fill, tr};
@@ -653,11 +652,36 @@ impl App {
         };
         let label = if self.is_full() { tr("Add to queue") } else { tr("Download") };
         let (mut go, mut close) = (false, false);
+        // A video link is first asked: video or audio?
+        let has_kinds = self.has_kinds();
+        let asked = self.kind;
+        let mut picked = None;
         let modal = egui::Modal::new(egui::Id::unique("options")).show(ctx, |ui| {
             ui.set_width(540.0);
             ui.label(RichText::new(title).size(20.0).strong());
             ui.add(egui::Label::new(muted(self.link.clone())).truncate());
             ui.add_space(10.0);
+            if has_kinds {
+                ui.horizontal(|ui| {
+                    let wide = vec2((ui.available_width() - ui.spacing().item_spacing.x) / 2.0, 48.0);
+                    for (audio, name) in [(false, "Video"), (true, "Audio")] {
+                        // Once one is chosen, the other steps back.
+                        let button = if asked.is_none_or(|asked| asked == audio) {
+                            theme::primary(tr(name))
+                        } else {
+                            egui::Button::new(tr(name))
+                        };
+                        if glass::button(ui, true, button.min_size(wide)).clicked() && asked != Some(audio) {
+                            picked = Some(audio);
+                        }
+                    }
+                });
+                ui.add_space(12.0);
+                if asked.is_none() {
+                    close = glass::button(ui, true, egui::Button::new(tr("Close"))).clicked();
+                    return;
+                }
+            }
             self.options(ui);
             if self.checking.is_some() && !self.picture {
                 ui.label(muted(tr("Checking whether this is a picture...")));
@@ -668,6 +692,9 @@ impl App {
                 close = glass::button(ui, true, egui::Button::new(tr("Close"))).clicked();
             });
         });
+        if let Some(audio) = picked {
+            self.take_kind(audio);
+        }
         // A problem with the choices keeps the pop-up open.
         if go && self.start(ctx) {
             self.options_open = false;
@@ -1068,34 +1095,7 @@ impl App {
 
             ui.add_space(8.0);
             ui.columns(2, |columns| {
-                section(&mut columns[0], Sign::Film, tr("Video and audio"), 112.0, |ui| {
-                    rows(ui, "settings_video", |ui| {
-                        ui.label(tr("Format"));
-                        egui::ComboBox::from_id_salt("default_format")
-                            .width(BOX)
-                            .selected_text(crate::format_label(self.format))
-                            .height(320.0)
-                            .show_ui(ui, |ui| {
-                                for format in Format::ALL {
-                                    ui.selectable_value(&mut self.format, format, crate::format_label(format));
-                                }
-                            });
-                        ui.end_row();
-
-                        ui.label(tr("Quality"));
-                        self.quality_box(ui, "default_quality");
-                        ui.end_row();
-
-                        ui.label(tr("Audio quality"));
-                        if self.format.is_audio() {
-                            self.audio_box(ui, "default_audio");
-                        } else {
-                            ui.label(muted(tr("For MP3 and other audio")));
-                        }
-                        ui.end_row();
-                    });
-                });
-                section(&mut columns[1], Sign::Bolt, tr("Speed"), 112.0, |ui| {
+                section(&mut columns[0], Sign::Bolt, tr("Speed"), 72.0, |ui| {
                     rows(ui, "settings_speed", |ui| {
                         ui.label(tr("At a time"));
                         self.at_once_box(ui, "default_at_once");
@@ -1105,15 +1105,6 @@ impl App {
                         self.speed_box(ui, "speed_limit", BOX);
                         ui.end_row();
                     });
-                });
-            });
-
-            ui.add_space(8.0);
-            ui.columns(2, |columns| {
-                section(&mut columns[0], Sign::Plus, tr("Video extras"), 72.0, |ui| {
-                    ui.checkbox(&mut self.extras.subtitles, tr("Add English subtitles"));
-                    ui.checkbox(&mut self.extras.chapters, tr("Add chapters"));
-                    ui.checkbox(&mut self.extras.skip_sponsors, tr("Cut out sponsor parts (YouTube)"));
                 });
                 section(&mut columns[1], Sign::Key, tr("Login"), 72.0, |ui| {
                     egui::ComboBox::from_id_salt("default_login")
@@ -1129,13 +1120,20 @@ impl App {
                 });
             });
 
+            ui.add_space(8.0);
+            section(ui, Sign::Plus, tr("Video extras"), 0.0, |ui| {
+                ui.checkbox(&mut self.extras.subtitles, tr("Add English subtitles"));
+                ui.checkbox(&mut self.extras.chapters, tr("Add chapters"));
+                ui.checkbox(&mut self.extras.skip_sponsors, tr("Cut out sponsor parts (YouTube)"));
+            });
+
             ui.add_space(12.0);
             let busy = !self.active.is_empty() || self.updating.is_some();
             ui.horizontal(|ui| {
                 if glass::button(ui, true, theme::primary(tr("Save settings"))).clicked() {
                     self.save_settings_now();
                 }
-                if glass::button(ui, !busy, egui::Button::new(tr("Update downloader"))).clicked() {
+                if glass::button(ui, !busy, egui::Button::new(tr("Check for update"))).clicked() {
                     let tools = self.tools.clone();
                     let (events, _) = crate::spawn(ui.ctx(), move |cancel, emit| {
                         engine::update(&tools, cancel, emit)
@@ -1183,7 +1181,6 @@ const BOX: f32 = 190.0;
 #[derive(Clone, Copy)]
 enum Sign {
     Folder,
-    Film,
     Bolt,
     Plus,
     Key,
@@ -1219,11 +1216,6 @@ fn section_icon(painter: &egui::Painter, middle: egui::Pos2, sign: Sign, color: 
         Sign::Folder => path(&[
             (-7.0, -5.0), (-2.0, -5.0), (0.0, -3.0), (7.0, -3.0), (7.0, 5.0), (-7.0, 5.0), (-7.0, -5.0),
         ]),
-        // A screen with a play mark.
-        Sign::Film => {
-            path(&[(-7.0, -6.0), (7.0, -6.0), (7.0, 6.0), (-7.0, 6.0), (-7.0, -6.0)]);
-            path(&[(-2.0, -3.0), (3.0, 0.0), (-2.0, 3.0), (-2.0, -3.0)]);
-        }
         Sign::Bolt => path(&[
             (1.0, -7.0), (-5.0, 1.0), (0.0, 1.0), (-1.0, 7.0), (5.0, -1.0), (0.0, -1.0), (1.0, -7.0),
         ]),

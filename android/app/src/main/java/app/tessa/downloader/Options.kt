@@ -12,12 +12,16 @@ object Options {
     fun formatLabel(format: String) =
         "${format.uppercase()} (${Words.tr(if (isAudio(format)) "audio only" else "video")})"
 
+    /** The height which stands for the site's best streams, saved as they are. */
+    const val ORIGINAL = -1
+
     /** Height and frame rate. 0 is the best there is, or the rate as it comes. */
     val QUALITIES: List<Pair<Int, Int>> =
-        listOf(0, 2160, 1440, 1080, 720).flatMap { listOf(it to 60, it to 30) } + listOf(480 to 0, 360 to 0)
+        listOf(ORIGINAL to 0) + listOf(0, 2160, 1440, 1080, 720).flatMap { listOf(it to 60, it to 30) } + listOf(480 to 0, 360 to 0)
 
     fun qualityLabel(height: Int, fps: Int): String {
         val name = when (height) {
+            ORIGINAL -> Words.tr("Original")
             0 -> Words.tr("Best available")
             2160 -> "2160p (4K)"
             else -> "${height}p"
@@ -25,7 +29,10 @@ object Options {
         return if (fps == 0) name else "$name · $fps fps"
     }
 
-    val AUDIO_RATES = listOf(320, 256, 192, 128, 96)
+    /** In place of a bitrate: the site's own audio, saved without converting. */
+    const val ORIGINAL_AUDIO = 1
+    val AUDIO_RATES = listOf(ORIGINAL_AUDIO, 320, 256, 192, 128, 96)
+    fun audioLabel(kbps: Int) = if (kbps == ORIGINAL_AUDIO) Words.tr("Original") else "$kbps kbps"
     /** Every file is split over this many connections, for the most speed the site allows. */
     const val PARTS = 16
 
@@ -67,12 +74,22 @@ data class Settings(
     var clipEnd: String = "",
     /** A code such as "ta", or empty to follow the phone. */
     var language: String = "",
+    /** The file types last chosen for video and for audio. */
+    var videoFormat: String = "mp4",
+    var audioFormat: String = "mp3",
 ) {
     fun json(): JSONObject = JSONObject()
         .put("format", format).put("height", height).put("fps", fps).put("audioKbps", audioKbps)
         .put("speed", speed).put("atOnce", atOnce).put("subtitles", subtitles)
         .put("chapters", chapters).put("sponsors", sponsors).put("login", login).put("folder", folder)
         .put("playlist", playlist).put("clipStart", clipStart).put("clipEnd", clipEnd).put("language", language)
+        .put("videoFormat", videoFormat).put("audioFormat", audioFormat)
+
+    /** Chooses the format, and remembers it as the video or audio one. */
+    fun choose(chosen: String) {
+        format = chosen
+        if (Options.isAudio(chosen)) audioFormat = chosen else videoFormat = chosen
+    }
 
     /** Keeps these as the choices for next time. A clip and "everything" are for one link only. */
     fun save(context: Context) {
@@ -88,6 +105,9 @@ data class Settings(
             json.optInt("atOnce"), json.optBoolean("subtitles"), json.optBoolean("chapters"),
             json.optBoolean("sponsors"), json.optString("login", "None"), json.optString("folder"),
             json.optBoolean("playlist"), json.optString("clipStart"), json.optString("clipEnd"), json.optString("language"),
+            // Settings from before these were kept have only the one format.
+            json.optString("videoFormat", json.optString("format").takeUnless { it.isEmpty() || Options.isAudio(it) } ?: "mp4"),
+            json.optString("audioFormat", json.optString("format").takeIf { Options.isAudio(it) } ?: "mp3"),
         )
 
         fun load(context: Context): Settings {

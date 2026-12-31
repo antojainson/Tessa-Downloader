@@ -97,3 +97,7 @@ Wird gespeichert…
 Nichts wurde geladen
 Unbekannter Fehler
 {} ist keine Uhrzeit. Nutze hh:mm (24 Stunden), z. B. 23:30.
+Original
+Video
+Audio
+Original behält den Dateityp der Website.

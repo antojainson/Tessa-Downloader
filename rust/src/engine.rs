@@ -16,6 +16,8 @@ use crate::web;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Quality {
+    /// The site's best streams, saved as they are: nothing is picked by codec or converted.
+    Original,
     Best,
     P2160,
     P1440,
@@ -26,7 +28,8 @@ pub enum Quality {
 }
 
 impl Quality {
-    pub const ALL: [Quality; 7] = [
+    pub const ALL: [Quality; 8] = [
+        Self::Original,
         Self::Best,
         Self::P2160,
         Self::P1440,
@@ -38,6 +41,7 @@ impl Quality {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::Original => "Original",
             Self::Best => "Best available",
             Self::P2160 => "2160p (4K)",
             Self::P1440 => "1440p",
@@ -50,7 +54,7 @@ impl Quality {
 
     /// The label with the chosen frame rate. 60 fps is only offered from 720p up.
     pub fn label_at(self, fps: Fps) -> String {
-        let has_rate = match fps {
+        let has_rate = self != Self::Original && match fps {
             Fps::Original => false,
             Fps::F60 => !matches!(self, Self::P480 | Self::P360),
             Fps::F30 => true,
@@ -68,7 +72,7 @@ impl Quality {
         Self::ALL
             .into_iter()
             .flat_map(|quality| match quality {
-                Self::P480 | Self::P360 => vec![(quality, None)],
+                Self::Original | Self::P480 | Self::P360 => vec![(quality, None)],
                 _ => vec![(quality, Some(Fps::F60)), (quality, Some(Fps::F30))],
             })
             .collect()
@@ -77,7 +81,7 @@ impl Quality {
     /// The yt-dlp sort key that caps the resolution.
     fn sort_key(self) -> &'static str {
         match self {
-            Self::Best => "res",
+            Self::Original | Self::Best => "res",
             Self::P2160 => "res:2160",
             Self::P1440 => "res:1440",
             Self::P1080 => "res:1080",
@@ -193,6 +197,9 @@ pub struct Extras {
     /// Kilobits per second for converted audio. 0 means the usual 192.
     pub audio_kbps: u32,
 }
+
+/// In place of a bitrate: the site's own audio, saved without converting.
+pub const ORIGINAL_AUDIO: u32 = 1;
 
 pub enum Event {
     /// Only the tests read these.
@@ -508,13 +515,21 @@ pub fn build_args(tools: &Path, settings: &Settings, url: &str) -> Vec<String> {
     add(&[if settings.playlist { "--yes-playlist" } else { "--no-playlist" }]);
 
     let extension = settings.format.extension();
-    if settings.format.is_audio() {
+    // The format and frame rate do not apply: the video stays as the site has it.
+    let original = !settings.format.is_audio() && settings.quality == Quality::Original;
+    if original {
+        add(&["-f", "bv*+ba/b"]);
+    } else if settings.format.is_audio() {
         let kbps = match settings.extras.audio_kbps {
             0 => 192,
             chosen => chosen,
         };
         let rate = format!("{kbps}K");
-        add(&["-f", "ba/b", "-x", "--audio-format", extension, "--audio-quality", &rate]);
+        if settings.extras.audio_kbps == ORIGINAL_AUDIO {
+            add(&["-f", "ba/b", "-x"]);
+        } else {
+            add(&["-f", "ba/b", "-x", "--audio-format", extension, "--audio-quality", &rate]);
+        }
     } else {
         // H.264 + AAC plays almost everywhere; WebM only allows VP9/AV1 + Opus.
         let codecs = match settings.format {
@@ -552,11 +567,15 @@ pub fn build_args(tools: &Path, settings: &Settings, url: &str) -> Vec<String> {
     }
     // Converting deletes its source file. A separate name keeps that source from
     // being an MP4 you downloaded earlier.
-    if settings.format != Format::Mp4 {
+    if original {
+        name.push_str(" (original)");
+    } else if settings.format.is_audio() && settings.extras.audio_kbps == ORIGINAL_AUDIO {
+        name.push_str(" (original audio)");
+    } else if settings.format != Format::Mp4 {
         name.push_str(&format!(" ({extension})"));
     }
     // A name of its own, so converting never touches an earlier download.
-    if !settings.format.is_audio() {
+    if !settings.format.is_audio() && !original {
         match settings.fps {
             Fps::Original => {}
             Fps::F60 => name.push_str(" %(fps|)sfps"),
@@ -1316,6 +1335,9 @@ mod tests {
             args[at + 1].clone()
         };
         assert_eq!(rate(&settings), "192K");
+        settings.extras.audio_kbps = ORIGINAL_AUDIO;
+        let args = build_args(Path::new("tools"), &settings, "https://youtu.be/a");
+        assert!(args.contains(&"-x".to_string()) && !args.contains(&"--audio-format".to_string()));
         settings.extras.audio_kbps = 320;
         assert_eq!(rate(&settings), "320K");
     }

@@ -28,9 +28,11 @@
 
 ## Features on Windows, Linux and Mac
 
-- **Video and audio** from YouTube, Instagram and many other sites, as MP4 or MP3
+- **Video and audio** from YouTube, Instagram and many other sites, in the site's original quality or as MP4, MP3 and other formats
 - **Videos from other web pages**: if a site is not recognised, the app looks for the video inside the page
 - **Choose the quality**, frame rate, or just a clip of a video (type the times into 00:00 boxes)
+- **Video or Audio**: paste a link and choose one; there is nothing to set up first
+- **Original quality**: chosen at first, it takes the best streams the site has and keeps them without converting
 - **Your language**: 15 under **Settings**, including Tamil, Hindi, Telugu, Malayalam and Kannada
 - **Photos** from Instagram and other websites
 - **Full speed without setting anything**: files are split over 16 connections automatically, with pause and resume
@@ -74,8 +76,11 @@ The Linux and Mac versions are new. They pass the automated tests but have not b
 ## Use
 
 1. Paste a link into the box.
-2. Pick video or audio and the quality.
-3. Start the download, and follow it on the **Downloads** page.
+2. Choose **Video** or **Audio**. Direct file links, pictures and torrents skip this step.
+3. Pick the quality. **Original** is already chosen.
+4. Click **Download**, and follow it on the **Downloads** page.
+
+**Which format do I get?** **Original** keeps the file type the site uses, so it may be `.webm` or `.opus` rather than `.mp4` or `.mp3`. To get a particular type, pick any other quality, then choose it under **Format**.
 
 **Only a part of a video?** Type the times into **Start** and **End**. The digits fill `00:00` from the left, so `0130` is 1 minute 30 seconds. Leave both empty for the whole video.
 
@@ -85,7 +90,7 @@ For torrents, open the **Torrents** page and paste a magnet link or select a `.t
 
 **Slow download?** The app already downloads as fast as it can. Very high quality makes very large files (4K is several times the size of 1080p), so choose a lower quality to finish sooner. Your internet connection and the site you download from limit the speed. Check that no speed limit is set, under **Settings**.
 
-Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Update downloader**.
+Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Check for update**.
 
 ## Browser extension
 
@@ -106,7 +111,7 @@ A separate app for Android 10 or newer. It works on its own, without the PC.
 1. Open the [Releases page](https://github.com/antojainson/Tessa-Downloader/releases) on your phone and download `Tessa-Downloader-android.apk`. For an older 32-bit phone, take `Tessa-Downloader-android-32bit.apk`.
 2. Open the file and allow your browser to install apps when Android asks.
 3. Paste a link, or use **Share** in another app and choose **Tessa Downloader**.
-4. Choose your options, then tap **Download**.
+4. Choose **Video** or **Audio**, pick the quality, then tap **Download**.
 
 The Android app has the same look, animations and options as the computer app:
 

@@ -97,3 +97,7 @@ Salvando…
 Nada foi baixado
 Erro desconhecido
 {} não é um horário. Use hh:mm de 24 horas, como 23:30.
+Original
+Vídeo
+Áudio
+Original mantém o tipo de arquivo do site.

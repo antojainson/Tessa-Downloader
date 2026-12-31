@@ -97,3 +97,7 @@ Enregistrement…
 Rien n'a été téléchargé
 Erreur inconnue
 {} n'est pas une heure. Utilisez hh:mm sur 24 h, comme 23:30.
+Original
+Vidéo
+Audio
+Original garde le type de fichier du site.

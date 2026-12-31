@@ -48,7 +48,6 @@ Sem perdas
 Só se converter
 Salvar ajustes
 Ajustes salvos.
-Atualizar baixador
 Clique e digite o limite. 1024 KB/s é 1 MB/s.
 Clique e digite quantos arquivos por vez
 Personalizado
