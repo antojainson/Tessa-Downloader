@@ -37,7 +37,8 @@
 - **Torrents** from a magnet link or a `.torrent` file
 - **Queue** several downloads, choose how many run at a time, and limit the speed
 - **Downloads list** with progress, size, speed, time left and search
-- **Browser extension** that sends links and downloads to the app
+- **Browser extension** that sends links and downloads to the app, with a **Download** button on videos
+- **Animations**: watch a new download fly to the list, a little runner follow its progress and a tick draw itself when it is done
 
 DRM-protected services such as Netflix and Spotify are not supported.
 
@@ -94,7 +95,7 @@ For Brave, Chrome and Edge:
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose the extension folder. To find it, open the **Browser** page in Tessa and click **Open extension folder**.
 
-With the app open, right-click a link, video or page and choose **Download with Tessa Downloader**. The extension also sends your browser's downloads to the app. To stop that, right-click the extension's button and untick **Send my downloads to Tessa**.
+With the app open, press the **Download** button on a video, or right-click a link, video or page and choose **Download with Tessa Downloader**. After updating Tessa, press the reload button on the extension's card. The extension also sends your browser's downloads to the app. To stop that, right-click the extension's button and untick **Send my downloads to Tessa**.
 
 The extension asks for access to all sites and their cookies, so that the app can download files that need your sign-in.
 
