@@ -7,7 +7,7 @@
 <p align="center">A video, photo, file and torrent downloader for Windows, Linux and Mac, and for Android.</p>
 
 <p align="center">
-  <a href="https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
+  <a href="https://github.com/antojainson/Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe"><img src="https://img.shields.io/badge/Download-for%20Windows-7EBA3A?style=for-the-badge" alt="Download for Windows" height="40"></a>
   &nbsp;
   <a href="#install-on-linux"><img src="https://img.shields.io/badge/Download-for%20Linux-E8A317?style=for-the-badge" alt="Download for Linux" height="40"></a>
   &nbsp;
@@ -44,7 +44,7 @@ DRM-protected services such as Netflix and Spotify are not supported.
 
 ## Install on Windows
 
-1. Download [Tessa-Downloader-setup.exe](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe).
+1. Download [Tessa-Downloader-setup.exe](https://github.com/antojainson/Tessa-Downloader/releases/latest/download/Tessa-Downloader-setup.exe).
 2. Run it. The setup is not signed, so Windows may warn you: click **More info**, then **Run anyway**.
 3. Open **Tessa Downloader** from the Start menu.
 
@@ -54,7 +54,7 @@ No administrator password is needed.
 
 For 64-bit Intel and AMD PCs with Ubuntu 22.04, or another system at least as new.
 
-1. Download [Tessa-Downloader-linux.AppImage](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-linux.AppImage).
+1. Download [Tessa-Downloader-linux.AppImage](https://github.com/antojainson/Tessa-Downloader/releases/latest/download/Tessa-Downloader-linux.AppImage).
 2. Allow it to run: right-click it, open **Properties**, and turn on **Executable as Program**. In Terminal: `chmod +x Tessa-Downloader-linux.AppImage`
 3. Double-click it.
 
@@ -65,7 +65,7 @@ To split large downloads into parts, or use FTP links, also install aria2 (on Ub
 For both Apple and Intel chips.
 
 1. Install [Homebrew](https://brew.sh), then in Terminal run `brew install ffmpeg aria2`.
-2. Download [Tessa-Downloader-mac.dmg](https://github.com/antojainson/-Tessa-Downloader/releases/latest/download/Tessa-Downloader-mac.dmg) and open it.
+2. Download [Tessa-Downloader-mac.dmg](https://github.com/antojainson/Tessa-Downloader/releases/latest/download/Tessa-Downloader-mac.dmg) and open it.
 3. Drag **Tessa Downloader** onto the **Applications** folder beside it.
 4. Open it. The app is not signed with an Apple developer account, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
@@ -103,7 +103,7 @@ The extension asks for access to all sites and their cookies, so that the app ca
 
 A separate app for Android 10 or newer. It works on its own, without the PC.
 
-1. Open the [Releases page](https://github.com/antojainson/-Tessa-Downloader/releases) on your phone and download `Tessa-Downloader-android.apk`. For an older 32-bit phone, take `Tessa-Downloader-android-32bit.apk`.
+1. Open the [Releases page](https://github.com/antojainson/Tessa-Downloader/releases) on your phone and download `Tessa-Downloader-android.apk`. For an older 32-bit phone, take `Tessa-Downloader-android-32bit.apk`.
 2. Open the file and allow your browser to install apps when Android asks.
 3. Paste a link, or use **Share** in another app and choose **Tessa Downloader**.
 4. Choose your options, then tap **Download**.

@@ -7,7 +7,7 @@ AppId={{8B3E2B1C-6F0A-4C52-9D7E-2A61E5C4B9F3}
 AppName=Tessa Downloader
 AppVersion=1.0
 AppPublisher=antojainson
-AppPublisherURL=https://github.com/antojainson/-Tessa-Downloader
+AppPublisherURL=https://github.com/antojainson/Tessa-Downloader
 ; Installed for this user only, so no administrator is needed, and the app can
 ; keep its settings and update its downloader beside itself.
 DefaultDirName={localappdata}\Programs\Tessa Downloader
