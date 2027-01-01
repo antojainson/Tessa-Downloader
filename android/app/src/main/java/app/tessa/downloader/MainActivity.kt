@@ -115,28 +115,7 @@ class MainActivity : Activity() {
     }
 
     /** A link shared from another app goes into the box. It waits for the Download button. */
-    /** The widget's "Paste" was tapped. */
-    private var pasteWanted = false
-
-    // Android only lets the app in front read the clipboard, so this waits until it is.
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && pasteWanted) {
-            pasteWanted = false
-            pasted { linkBox?.setText(it) }
-        }
-    }
-
     private fun take(intent: Intent) {
-        if (intent.action in listOf(Widget.PASTE, Widget.LIST, Widget.CLEAR)) {
-            pasteWanted = intent.action == Widget.PASTE
-            open(if (pasteWanted) 0 else 2)
-            // The app asks before it clears anything.
-            if (intent.action == Widget.CLEAR) clearList()
-            // So that turning the phone does not do it again.
-            intent.action = Intent.ACTION_MAIN
-            return
-        }
         if (intent.action != Intent.ACTION_SEND) return
         val shared = Downloads.linkIn(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()) ?: return
         if (Engine.isTorrent(shared)) {
@@ -709,7 +688,6 @@ class MainActivity : Activity() {
                 settings.language = code
                 settings.save(this@MainActivity)
                 Words.load(this@MainActivity, code)
-                Widget.refresh(this@MainActivity)
                 // The tabs and headings are drawn again in the new language.
                 tabs.clear()
                 setContentView(screen())
