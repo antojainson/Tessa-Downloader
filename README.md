@@ -133,7 +133,7 @@ The Android app has the same look, animations and options as the computer app:
 - Torrents from a magnet link or a `.torrent` file
 - Automatic splitting for full speed, **Split** under **Advanced** for file links (at most 16 connections at once), a speed limit, a queue and a start time
 - Videos found inside web pages from sites that are not recognised
-- A home screen widget with **Paste** and **Downloads** buttons
+- A small home screen widget, the size of an app icon, with buttons to open the app, paste, see downloads and clear the list
 - Pictures from YouTube community posts
 - A downloads list with pause, resume, search and delete
 - Subtitles, chapters and sponsor removal

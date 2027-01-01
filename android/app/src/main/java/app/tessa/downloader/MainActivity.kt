@@ -128,9 +128,11 @@ class MainActivity : Activity() {
     }
 
     private fun take(intent: Intent) {
-        if (intent.action == Widget.PASTE || intent.action == Widget.LIST) {
+        if (intent.action in listOf(Widget.PASTE, Widget.LIST, Widget.CLEAR)) {
             pasteWanted = intent.action == Widget.PASTE
             open(if (pasteWanted) 0 else 2)
+            // The app asks before it clears anything.
+            if (intent.action == Widget.CLEAR) clearList()
             // So that turning the phone does not do it again.
             intent.action = Intent.ACTION_MAIN
             return
