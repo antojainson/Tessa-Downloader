@@ -69,3 +69,4 @@ Instagram 快拍需要登录。\n\n请在 Firefox 中登录 Instagram，然后�
 已结束：下载出现错误。
 更新检查完成。
 更新失败。
+随 Windows 启动并在后台运行

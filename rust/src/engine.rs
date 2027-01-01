@@ -19,6 +19,7 @@ pub enum Quality {
     /// The site's best streams, saved as they are: nothing is picked by codec or converted.
     Original,
     Best,
+    P4320,
     P2160,
     P1440,
     P1080,
@@ -28,9 +29,10 @@ pub enum Quality {
 }
 
 impl Quality {
-    pub const ALL: [Quality; 8] = [
+    pub const ALL: [Quality; 9] = [
         Self::Original,
         Self::Best,
+        Self::P4320,
         Self::P2160,
         Self::P1440,
         Self::P1080,
@@ -43,6 +45,7 @@ impl Quality {
         match self {
             Self::Original => "Original",
             Self::Best => "Best available",
+            Self::P4320 => "4320p (8K)",
             Self::P2160 => "2160p (4K)",
             Self::P1440 => "1440p",
             Self::P1080 => "1080p",
@@ -82,6 +85,7 @@ impl Quality {
     fn sort_key(self) -> &'static str {
         match self {
             Self::Original | Self::Best => "res",
+            Self::P4320 => "res:4320",
             Self::P2160 => "res:2160",
             Self::P1440 => "res:1440",
             Self::P1080 => "res:1080",

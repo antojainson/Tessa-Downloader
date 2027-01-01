@@ -69,3 +69,4 @@ Torrent-Dateien
 Fertig: beim Download gab es Fehler.
 Update-Prüfung abgeschlossen.
 Update fehlgeschlagen.
+Mit Windows im Hintergrund starten

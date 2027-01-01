@@ -69,3 +69,4 @@ File torrent
 Selesai: ada kesalahan saat mengunduh.
 Pemeriksaan pembaruan selesai.
 Pembaruan gagal.
+Jalankan di latar belakang saat Windows dimulai

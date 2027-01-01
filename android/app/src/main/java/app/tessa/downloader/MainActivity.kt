@@ -94,6 +94,7 @@ class MainActivity : Activity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+        if (state == null) checkRelease()
         // Ready the tools now, so the first download starts sooner.
         thread { runCatching { Downloads.prepare(this) } }
     }
@@ -114,7 +115,26 @@ class MainActivity : Activity() {
     }
 
     /** A link shared from another app goes into the box. It waits for the Download button. */
+    /** The widget's "Paste" was tapped. */
+    private var pasteWanted = false
+
+    // Android only lets the app in front read the clipboard, so this waits until it is.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pasteWanted) {
+            pasteWanted = false
+            pasted { linkBox?.setText(it) }
+        }
+    }
+
     private fun take(intent: Intent) {
+        if (intent.action == Widget.PASTE || intent.action == Widget.LIST) {
+            pasteWanted = intent.action == Widget.PASTE
+            open(if (pasteWanted) 0 else 2)
+            // So that turning the phone does not do it again.
+            intent.action = Intent.ACTION_MAIN
+            return
+        }
         if (intent.action != Intent.ACTION_SEND) return
         val shared = Downloads.linkIn(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()) ?: return
         if (Engine.isTorrent(shared)) {
@@ -311,18 +331,21 @@ class MainActivity : Activity() {
             card.addView(look.row("Picture", look.label(size)))
         } else {
             if (audio != null && hasKinds) kindRows(card, audio)
-            card.addView(look.tick("Download everything: whole playlist, or all pictures on a page", settings.playlist) {
-                settings.playlist = it
-            }, look.wide(top = 8))
-            card.addView(look.row("Clip", LinearLayout(this).apply {
-                addView(look.time(settings.clipStart) { settings.clipStart = it }, look.share())
-                addView(look.time(settings.clipEnd) { settings.clipEnd = it }, look.share(left = 8))
-            }))
-            card.addView(look.label("e.g. 01:30 (empty = full video)", 12f, look.muted), look.wide(top = 4))
+            // Only a video or a page has these. A file is simply downloaded.
+            if (!Engine.isFile(link)) {
+                card.addView(look.tick("Download everything: whole playlist, or all pictures on a page", settings.playlist) {
+                    settings.playlist = it
+                }, look.wide(top = 8))
+                card.addView(look.row("Clip", LinearLayout(this).apply {
+                    addView(look.time(settings.clipStart) { settings.clipStart = it }, look.share())
+                    addView(look.time(settings.clipEnd) { settings.clipEnd = it }, look.share(left = 8))
+                }))
+                card.addView(look.label("e.g. 01:30 (empty = full video)", 12f, look.muted), look.wide(top = 4))
+            }
         }
-        card.addView(loginRow())
+        if (!Engine.isFile(link)) card.addView(loginRow())
         card.addView(startRow())
-        if (Engine.isFile(link)) advanced(card)
+        if (Engine.isFile(link)) advanced(card, splits = true)
         holder.addView(card, look.wide())
         if (appearing) Motion.enter(card)
     }
@@ -388,11 +411,18 @@ class MainActivity : Activity() {
         })
 
     /** A bar which opens and closes the advanced settings. */
-    private fun advanced(card: LinearLayout) {
+    private fun advanced(card: LinearLayout, splits: Boolean) {
         val inside = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (advancedOpen) View.VISIBLE else View.GONE
             addView(speedRow("Download speed"))
+            if (splits) {
+                fun name(count: Int) = if (count == 1) Words.tr("No split") else count.toString()
+                addView(look.row("Split", look.choice(Options.SPLITS, settings.splits, ::name) {
+                    settings.splits = it
+                    settings.save(this@MainActivity)
+                }))
+            }
         }
         fun words() = (if (advancedOpen) "▼  " else "►  ") + tr("Advanced")
         val bar = look.button(words(), primary = true) {}
@@ -477,7 +507,7 @@ class MainActivity : Activity() {
             else say("Paste a magnet link or a link to a .torrent file")
         }, look.wide(top = 12))
         card.addView(startRow())
-        advanced(card)
+        advanced(card, splits = false)
         page.addView(card, look.wide())
     }
 
@@ -486,6 +516,13 @@ class MainActivity : Activity() {
     private fun downloadsPage() {
         Downloads.unseen = false
         val card = look.card()
+        // A small button in the corner, above the list it empties.
+        val clear = look.label("Clear download list", 12f, look.highlight).apply {
+            gravity = Gravity.END
+            setPadding(0, 0, 0, paddingBottom + (8 * resources.displayMetrics.density).toInt())
+            setOnClickListener { clearList() }
+        }
+        card.addView(clear, look.wide())
         card.addView(atOnceRow().apply { layoutParams = look.wide() })
         card.addView(look.input("Search", search) {
             search = it
@@ -494,6 +531,15 @@ class MainActivity : Activity() {
         page.addView(card, look.wide())
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list, look.wide(top = 2))
+    }
+
+    private fun clearList() {
+        AlertDialog.Builder(this).setMessage(tr("Clear the list? Your files are kept."))
+            .setPositiveButton(tr("Clear")) { _, _ ->
+                Downloads.items.filter { it.finished }.forEach { Downloads.remove(this, it) }
+                show()
+            }
+            .setNegativeButton(tr("Cancel"), null).show()
     }
 
     private fun row(item: Item): Row {
@@ -661,6 +707,7 @@ class MainActivity : Activity() {
                 settings.language = code
                 settings.save(this@MainActivity)
                 Words.load(this@MainActivity, code)
+                Widget.refresh(this@MainActivity)
                 // The tabs and headings are drawn again in the new language.
                 tabs.clear()
                 setContentView(screen())
@@ -700,17 +747,22 @@ class MainActivity : Activity() {
             addView(look.label("Only for private videos and stories.", 12f, look.muted), look.wide(top = 6))
         }
         page.addView(look.button("Check for update") { update() }, look.wide(top = 12))
-        page.addView(look.button("Clear download list") {
-            AlertDialog.Builder(this).setMessage(tr("Clear the list? Your files are kept."))
-                .setPositiveButton(tr("Clear")) { _, _ ->
-                    Downloads.items.filter { it.finished }.forEach { Downloads.remove(this, it) }
-                }
-                .setNegativeButton(tr("Cancel"), null).show()
-        }, look.wide(top = 8))
+    }
+
+    /** Offers a newer release of the app, if GitHub has one. Says nothing otherwise. */
+    private fun checkRelease() = thread {
+        val version = Release.newer(this) ?: return@thread
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            AlertDialog.Builder(this).setMessage(tr("Version {} is available.", version))
+                .setPositiveButton(tr("Update")) { _, _ -> browse(Release.file()) }
+                .setNegativeButton(tr("Later"), null).show()
+        }
     }
 
     /** Sites change often, and a newer yt-dlp keeps up with them. */
     private fun update() {
+        checkRelease()
         if (Downloads.items.any { it.state == State.ACTIVE }) {
             say("Wait for the downloads to finish first")
             return

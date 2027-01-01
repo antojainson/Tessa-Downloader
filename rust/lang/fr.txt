@@ -69,3 +69,4 @@ Fichiers torrent
 Terminé : le téléchargement a eu des erreurs.
 Recherche de mise à jour terminée.
 La mise à jour a échoué.
+Démarrer avec Windows, en arrière-plan

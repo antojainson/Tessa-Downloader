@@ -69,3 +69,4 @@ Torrent files
 Finished: the download had errors.
 Update check finished.
 Update failed.
+Start with Windows, in the background

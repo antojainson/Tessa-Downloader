@@ -101,3 +101,7 @@ Original
 Vídeo
 Áudio
 Original mantém o tipo de arquivo do site.
+A versão {} está disponível.
+Atualizar
+Depois
+Sem divisão

@@ -1,10 +1,38 @@
-// Sends links and downloads to the Tessa Downloader app, which must be open on this PC.
+// Sends links and downloads to the Tessa Downloader app on this PC, opening it if it is closed.
 const APP = "http://127.0.0.1:47613";
 
 // Whether the browser's own downloads go to the app. On unless switched off.
 async function catching() {
   return (await chrome.storage.local.get({ catch: true })).catch;
 }
+
+// Downloads the app is being asked about.
+const asking = new Set();
+
+// The browser's download button and its animation.
+async function showDownloads(enabled) {
+  try {
+    await chrome.downloads.setUiOptions({ enabled });
+  } catch {
+    // An older browser, or another extension has hidden them.
+  }
+}
+
+// Hidden while the app takes downloads, and shown while the browser has one of its own.
+async function refresh() {
+  const going = await chrome.downloads.search({ state: "in_progress" });
+  const kept = going.some((item) => !item.paused && !asking.has(item.id));
+  await showDownloads(kept || !(await catching()));
+}
+refresh();
+chrome.runtime.onStartup.addListener(refresh);
+
+// A while after the browser finishes one of its own, so that it can still be opened.
+chrome.downloads.onChanged.addListener((change) => {
+  if (change.state && change.state.current !== "in_progress" && !asking.has(change.id)) {
+    setTimeout(refresh, 20000);
+  }
+});
 
 // Tabs that were already open get the video button without being reloaded.
 async function addButtons() {
@@ -40,12 +68,28 @@ chrome.runtime.onInstalled.addListener(async () => {
   });
 });
 
-async function post(path, body) {
+// Asks the browser to open the app. The app sets this up each time it runs (src/host.rs).
+async function startApp() {
   try {
-    return (await fetch(APP + path, { method: "POST", body })).ok;
+    await chrome.runtime.sendNativeMessage("app.tessa.downloader", {});
+    return true;
   } catch {
-    return false; // The app is not running.
+    return false; // Not set up: the app has not run on this PC, or not on Windows.
   }
+}
+
+async function post(path, body) {
+  // Up to ten seconds for a closed app to open.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      return (await fetch(APP + path, { method: "POST", body })).ok;
+    } catch {
+      // The app is not running.
+    }
+    if (attempt === 0 && !(await startApp())) break;
+    await new Promise((done) => setTimeout(done, 500));
+  }
+  return false;
 }
 
 function badge(ok) {
@@ -76,12 +120,18 @@ function cookieLine(c) {
 // Only if that works is it removed from the browser; otherwise it carries on here.
 chrome.downloads.onCreated.addListener(async (item) => {
   const url = item.finalUrl || item.url;
-  if (item.state !== "in_progress" || item.incognito || item.byExtensionId) return;
-  if (!/^https?:/i.test(url) || !(await catching())) return;
+  if (item.state !== "in_progress") return;
+  if (item.incognito || item.byExtensionId || !/^https?:/i.test(url)) return showDownloads(true);
+  asking.add(item.id);
+  if (!(await catching())) {
+    asking.delete(item.id);
+    return showDownloads(true);
+  }
   try {
     await chrome.downloads.pause(item.id);
   } catch {
-    return; // Already finished.
+    asking.delete(item.id);
+    return showDownloads(true); // Already finished.
   }
   let taken = false;
   try {
@@ -101,8 +151,11 @@ chrome.downloads.onCreated.addListener(async (item) => {
     if (taken) {
       await chrome.downloads.cancel(item.id);
       await chrome.downloads.erase({ id: item.id });
+      asking.delete(item.id);
       badge(true);
     } else {
+      asking.delete(item.id);
+      await showDownloads(true);
       await chrome.downloads.resume(item.id);
     }
   }
@@ -111,7 +164,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
 // A link first, then a media file that has a real address, then the page.
 chrome.contextMenus.onClicked.addListener((info) => {
   if (info.menuItemId === "catch") {
-    chrome.storage.local.set({ catch: info.checked });
+    chrome.storage.local.set({ catch: info.checked }).then(refresh);
     return;
   }
   const source = info.srcUrl && info.srcUrl.startsWith("http") ? info.srcUrl : null;

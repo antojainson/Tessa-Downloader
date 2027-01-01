@@ -69,3 +69,4 @@ Archivos torrent
 Terminado: la descarga tuvo errores.
 Búsqueda de actualización terminada.
 La actualización falló.
+Iniciar con Windows, en segundo plano

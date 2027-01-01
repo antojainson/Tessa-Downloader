@@ -5,7 +5,7 @@
 [Setup]
 AppId={{8B3E2B1C-6F0A-4C52-9D7E-2A61E5C4B9F3}
 AppName=Tessa Downloader
-AppVersion=1.0
+AppVersion=1.2
 AppPublisher=antojainson
 AppPublisherURL=https://github.com/antojainson/Tessa-Downloader
 ; Installed for this user only, so no administrator is needed, and the app can
@@ -29,6 +29,13 @@ Name: desktopicon; Description: "Create a desktop shortcut"
 [Files]
 Source: "..\rust\dist\*"; DestDir: "{app}"; Excludes: "history.tsv,settings.txt"; Flags: recursesubdirs ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"
+
+[Registry]
+; The app adds these so the browser extension can open it. Removed with the app.
+Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\app.tessa.downloader"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\app.tessa.downloader"; Flags: dontcreatekey uninsdeletekey
+
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Tessa Downloader"; Flags: dontcreatekey uninsdeletevalue
 
 [Icons]
 Name: "{autoprograms}\Tessa Downloader"; Filename: "{app}\Tessa Downloader.exe"

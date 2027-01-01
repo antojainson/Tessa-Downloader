@@ -26,19 +26,29 @@
   <img src="docs/android.png" alt="Tessa Downloader on Android" width="220">
 </p>
 
+## New in 1.2
+
+- **Update notice** on the computer and on Android when a new version is released
+- **Browser downloads go to Tessa**, and on Windows the extension opens the app if it is closed
+- **8K** at 60 and 30 fps, for videos that have it
+- **Split** up to 32 under **Advanced** for file downloads
+- **Start with Windows** in the background, which you can turn off
+- **Home screen widget** on Android
+- **Clear download list** at the top of the **Downloads** page
+
 ## Features on Windows, Linux and Mac
 
 - **Video and audio** from YouTube, Instagram and many other sites, in the site's original quality or as MP4, MP3 and other formats
 - **Videos from other web pages**: if a site is not recognised, the app looks for the video inside the page
-- **Choose the quality**, frame rate, or just a clip of a video (type the times into 00:00 boxes)
+- **Choose the quality** up to 8K, the frame rate, or just a clip of a video (type the times into 00:00 boxes)
 - **Video or Audio**: paste a link and choose one; there is nothing to set up first
 - **Original quality**: chosen at first, it takes the best streams the site has and keeps them without converting
 - **Your language**: 15 under **Settings**, including Tamil, Hindi, Telugu, Malayalam and Kannada
 - **Photos** from Instagram and other websites
-- **Full speed without setting anything**: files are split over 16 connections automatically, with pause and resume
+- **Full speed without setting anything**: files are split over 16 connections automatically, with pause and resume; under **Advanced** you can choose from no split up to 32 for a file, and limit its speed
 - **Torrents** from a magnet link or a `.torrent` file
 - **Queue** several downloads, choose how many run at a time, and limit the speed
-- **Downloads list** with progress, size, speed, time left and search
+- **Downloads list** with progress, size, speed, time left, search and **Clear download list**
 - **Browser extension** that sends links and downloads to the app, with a **Download** button on videos
 - **Animations**: watch a new download fly to the list, a little runner follow its progress and a tick draw itself when it is done
 
@@ -92,15 +102,19 @@ For torrents, open the **Torrents** page and paste a magnet link or select a `.t
 
 Some YouTube downloads also need [Node.js](https://nodejs.org) installed. If a site stops working, open **Settings** and click **Check for update**.
 
+**Start with Windows.** The app starts minimised when you sign in, so browser downloads reach it at once. To stop this, open **Settings** and untick **Start with Windows, in the background**.
+
+**Updates.** When a newer version is released, the app says so as it opens, and when you click **Check for update** under **Settings**. **Update** downloads the new installer or APK; open it to install.
+
 ## Browser extension
 
-For Brave, Chrome and Edge:
+For Brave, Chrome and Edge. If you added the extension before version 1.2, remove it first, then add it again:
 
 1. Open `brave://extensions`, `chrome://extensions` or `edge://extensions`.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose the extension folder. To find it, open the **Browser** page in Tessa and click **Open extension folder**.
 
-With the app open, press the **Download** button on a video, or right-click a link, video or page and choose **Download with Tessa Downloader**. After updating Tessa, press the reload button on the extension's card. The extension also sends your browser's downloads to the app. To stop that, right-click the extension's button and untick **Send my downloads to Tessa**.
+Press the **Download** button on a video, or right-click a link, video or page and choose **Download with Tessa Downloader**. After updating Tessa, press the reload button on the extension's card. The extension also sends your browser's downloads to the app, where they start at once. On Windows, the extension opens the app if it is closed (run the app once first, so that the browser can find it). On Linux and Mac the app must be open. To stop that, right-click the extension's button and untick **Send my downloads to Tessa**.
 
 The extension asks for access to all sites and their cookies, so that the app can download files that need your sign-in.
 
@@ -117,8 +131,9 @@ The Android app has the same look, animations and options as the computer app:
 
 - Video and audio in all the same formats, with quality, frame rate, clips and whole playlists
 - Torrents from a magnet link or a `.torrent` file
-- Automatic splitting for full speed, a speed limit, a queue and a start time
+- Automatic splitting for full speed, **Split** under **Advanced** for file links (at most 16 connections at once), a speed limit, a queue and a start time
 - Videos found inside web pages from sites that are not recognised
+- A home screen widget with **Paste** and **Downloads** buttons
 - Pictures from YouTube community posts
 - A downloads list with pause, resume, search and delete
 - Subtitles, chapters and sponsor removal

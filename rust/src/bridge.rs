@@ -44,6 +44,8 @@ pub enum Request {
     Link(String),
     /// A download to take over.
     Download(Session),
+    /// The app was opened again: bring its window to the front.
+    Show,
 }
 
 /// Listens for requests. `check` says whether a download can be repeated here;
@@ -137,6 +139,8 @@ fn handle(
             if !link.contains(char::is_whitespace) && crate::engine::is_supported(&link) {
                 accepted = requests.send(Request::Link(link)).is_ok();
             }
+        } else if request.starts_with("POST /show ") {
+            accepted = requests.send(Request::Show).is_ok();
         } else if request.starts_with("POST /download ")
             && let Some(session) = session(&text)
             && check(&session)

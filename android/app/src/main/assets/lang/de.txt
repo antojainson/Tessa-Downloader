@@ -101,3 +101,7 @@ Original
 Video
 Audio
 Original behält den Dateityp der Website.
+Version {} ist verfügbar.
+Aktualisieren
+Später
+Nicht teilen

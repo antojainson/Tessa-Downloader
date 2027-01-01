@@ -14,7 +14,7 @@ use crate::engine::{Event, time_left};
 
 const BROWSER: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TessaDownloader";
 /// Most connections made for one file.
-const MOST_PARTS: u32 = 16;
+const MOST_PARTS: u32 = 32;
 /// A file is not cut into pieces smaller than this.
 const SMALLEST_PART: u64 = 1 << 20;
 /// Failures in a row, with nothing arriving, before giving up on a part.

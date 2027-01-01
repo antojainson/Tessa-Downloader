@@ -5,11 +5,13 @@ mod bridge;
 mod engine;
 mod glass;
 mod history;
+mod host;
 mod net;
 mod platform;
 mod schedule;
 mod theme;
 mod torrent;
+mod update;
 mod views;
 mod web;
 mod words;
@@ -37,6 +39,8 @@ const DISCORD_ICON: &[u8] = include_bytes!("../assets/discord.rgba");
 
 /// Every file is split over this many connections, for the most speed the site allows.
 const PARTS: u32 = 16;
+/// The splits offered for a file.
+const SPLITS: [u32; 6] = [1, 2, 4, 8, 16, 32];
 
 /// Speed limits offered, in kilobytes per second. 0 means no limit.
 const AUDIO_RATES: [u32; 6] = [engine::ORIGINAL_AUDIO, 320, 256, 192, 128, 96];
@@ -197,6 +201,10 @@ struct App {
     custom_at_once: bool,
     /// The same for the speed limit.
     custom_speed: bool,
+    /// When a start in the background minimises the window.
+    minimise_at: Option<Instant>,
+    /// Start with Windows, in the background.
+    startup: bool,
     /// The downloader updating itself.
     updating: Option<Receiver<Event>>,
     paused: Vec<Job>,
@@ -235,8 +243,14 @@ struct App {
     sizes: Vec<String>,
     /// The last link the extension sent, to mark its download as the browser's.
     browser_link: Option<String>,
-    /// Downloads taken from the browser, waiting to be confirmed.
+    /// Files taken from the browser, waiting to be confirmed.
     offered: VecDeque<bridge::Session>,
+    /// How many connections a file is split over.
+    splits: u32,
+    /// The answer to "is there a newer release?", while GitHub is being asked.
+    release_check: Option<Receiver<Option<String>>>,
+    /// A newer release's version, waiting to be shown.
+    new_version: Option<String>,
     /// Whether the extension has sent anything since the app opened.
     extension_seen: bool,
     /// Links and downloads sent by the browser extension.
@@ -287,6 +301,8 @@ impl App {
             at_once: 0,
             custom_at_once: false,
             custom_speed: false,
+            minimise_at: None,
+            startup: true,
             updating: None,
             paused: Vec::new(),
             start_at: String::new(),
@@ -309,6 +325,9 @@ impl App {
             browser: None,
             browser_link: None,
             offered: VecDeque::new(),
+            splits: PARTS,
+            release_check: None,
+            new_version: None,
             extension_seen: false,
             queue: VecDeque::new(),
             extras: Extras::default(),
@@ -341,7 +360,7 @@ impl App {
 
     fn preferences(&self) -> String {
         format!(
-            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\nvideo={}\naudio_format={}\n",
+            "folder={}\nformat={}\nquality={}\nlogin={}\nfps={}\nspeed={}\nsubtitles={}\nchapters={}\nsponsors={}\neverything={}\naudio={}\nat_once={}\nlanguage={}\nvideo={}\naudio_format={}\nstartup={}\nsplits={}\n",
             self.folder,
             self.format.extension(),
             self.quality.label(),
@@ -356,7 +375,9 @@ impl App {
             self.at_once,
             words::chosen().code,
             self.video_format.extension(),
-            self.audio_format.extension()
+            self.audio_format.extension(),
+            self.startup,
+            self.splits
         )
     }
 
@@ -391,6 +412,12 @@ impl App {
                 "chapters" => self.extras.chapters = value == "true",
                 "sponsors" => self.extras.skip_sponsors = value == "true",
                 "everything" => self.playlist = value == "true",
+                "startup" => self.startup = value != "false",
+                "splits" => {
+                    if let Some(splits) = SPLITS.into_iter().find(|s| s.to_string() == value) {
+                        self.splits = splits;
+                    }
+                }
                 "at_once" => {
                     if let Ok(count) = value.parse::<u32>()
                         && count <= MOST_AT_ONCE
@@ -541,7 +568,7 @@ impl App {
             quality: self.quality,
             format: self.format,
             fps: self.fps,
-            parts: PARTS,
+            parts: if self.has_kinds() { PARTS } else { self.splits },
             extras: self.extras,
             playlist: self.playlist,
             login: if torrent { "None" } else { self.login }.to_string(),
@@ -629,6 +656,10 @@ impl App {
         for request in requests.try_iter().collect::<Vec<_>>() {
             self.extension_seen = true;
             match request {
+                bridge::Request::Show => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
                 bridge::Request::Link(link) => {
                     self.browser_link = Some(link.clone());
                     self.offer(link);
@@ -637,7 +668,13 @@ impl App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
                 bridge::Request::Download(session) => {
-                    self.offered.push_back(session);
+                    // Videos and pictures go straight to the list. Other files are
+                    // asked about, where they can be split differently.
+                    if engine::is_media_name(&session.file_name()) {
+                        self.take_download(ctx, session);
+                    } else {
+                        self.offered.push_back(session);
+                    }
                     ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
@@ -658,7 +695,7 @@ impl App {
             quality: self.quality,
             format: self.format,
             fps: self.fps,
-            parts: PARTS,
+            parts: self.splits,
             extras: self.extras,
             playlist: false,
             login: "None".to_string(),
@@ -835,7 +872,22 @@ impl App {
         }
     }
 
+    /// Asks GitHub, in the background, whether a newer release is out.
+    fn check_release(&mut self, ctx: &egui::Context) {
+        let (sender, receiver) = mpsc::channel();
+        self.release_check = Some(receiver);
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let _ = sender.send(update::newer_release());
+            ctx.request_repaint();
+        });
+    }
+
     fn receive(&mut self, ctx: &egui::Context) {
+        if let Some(found) = self.release_check.as_ref().and_then(|check| check.try_recv().ok()) {
+            self.release_check = None;
+            self.new_version = found;
+        }
         if let Some(updating) = &self.updating {
             let done = updating.try_iter().find_map(|event| match event {
                 Event::Done(result) => Some(result),
@@ -1078,6 +1130,18 @@ impl App {
                     return;
                 }
 
+                // A file is simply downloaded, so the video choices are left out.
+                if web::has_file_ending(&self.link) {
+                    ui.label(tr("Start at"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.start_at)
+                            .desired_width(70.0)
+                            .hint_text("hh:mm"),
+                    );
+                    ui.end_row();
+                    return;
+                }
+
                 // A picture is saved as it is; only Instagram may want a login.
                 if self.picture {
                     ui.label(tr("Size"));
@@ -1180,12 +1244,13 @@ impl App {
         // Only files and torrents have advanced settings, not videos or pictures.
         if engine::is_torrent(&self.link) || web::has_file_ending(&self.link) {
             ui.add_space(8.0);
-            self.advanced_bar(ui);
+            self.advanced_bar(ui, !engine::is_torrent(&self.link));
         }
     }
 
     /// A bar across the pop-up which opens and closes the advanced settings.
-    fn advanced_bar(&mut self, ui: &mut egui::Ui) {
+    /// `splits` is left out for torrents, which already take pieces from many computers.
+    fn advanced_bar(&mut self, ui: &mut egui::Ui, splits: bool) {
         let id = ui.scope_id().with("advanced_open");
         let mut open: bool = ui.data(|data| data.get_temp(id)).unwrap_or(false);
         let arrow = if open { "\u{25bc}" } else { "\u{25ba}" };
@@ -1199,11 +1264,11 @@ impl App {
         }
         if open {
             ui.add_space(8.0);
-            self.advanced(ui);
+            self.advanced(ui, splits);
         }
     }
 
-    fn advanced(&mut self, ui: &mut egui::Ui) {
+    fn advanced(&mut self, ui: &mut egui::Ui, splits: bool) {
         egui::Grid::new("advanced")
             .num_columns(2)
             .spacing([10.0, 10.0])
@@ -1211,6 +1276,22 @@ impl App {
                 ui.label(tr("Download speed"));
                 self.speed_box(ui, "speed", 140.0);
                 ui.end_row();
+                if splits {
+                    let name = |count: u32| match count {
+                        1 => tr("No split").to_string(),
+                        many => many.to_string(),
+                    };
+                    ui.label(tr("Split"));
+                    egui::ComboBox::from_id_salt("splits")
+                        .width(140.0)
+                        .selected_text(name(self.splits))
+                        .show_ui(ui, |ui| {
+                            for count in SPLITS {
+                                ui.selectable_value(&mut self.splits, count, name(count));
+                            }
+                        });
+                    ui.end_row();
+                }
             });
     }
 }
@@ -1252,6 +1333,13 @@ fn first_line(text: &str) -> Option<String> {
 }
 
 fn main() -> eframe::Result {
+    if host::run() {
+        return Ok(());
+    }
+    let background = std::env::args().any(|argument| argument == host::BACKGROUND);
+    if host::already_open(background) {
+        return Ok(());
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             // No Windows title bar: the app draws its own, over its background.
@@ -1268,13 +1356,20 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Tessa Downloader",
         options,
-        Box::new(|context| {
+        Box::new(move |context| {
             theme::apply(&context.egui_ctx);
             let mut app = App::new();
             theme::select(&context.egui_ctx, app.theme);
             app.applied_theme = app.theme;
             theme::title_bar(context);
             let ctx = context.egui_ctx.clone();
+            host::register(platform::saved(&app.tools, "").as_path());
+            host::set_startup(app.startup);
+            if background {
+                // The window is not on screen yet, and showing it would undo this.
+                app.minimise_at = Some(Instant::now() + std::time::Duration::from_millis(700));
+            }
+            app.check_release(&context.egui_ctx);
             app.browser = bridge::listen(bridge::PORT, web::can_fetch, move || ctx.request_repaint());
             Ok(Box::new(app))
         }),

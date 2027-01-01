@@ -334,7 +334,8 @@ object Engine {
                 "--ca-certificate=${certificates(context).absolutePath}",
                 "--max-overall-download-limit=${settings.speed}K",
             )
-            command += splitArgs(Options.PARTS)
+            // A torrent takes pieces from many computers at once, whatever this says.
+            command += splitArgs(settings.splits)
             command += more
             // "--" stops a link from ever being read as an option.
             command += listOf("--", link)

@@ -101,3 +101,7 @@ Original
 Video
 Audio
 Original keeps the file type the site uses.
+Version {} is available.
+Update
+Later
+No split

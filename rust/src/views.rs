@@ -510,8 +510,6 @@ impl App {
             bytes => history::size_text(bytes),
         };
         let from = session.url.clone();
-        // Videos and pictures have no advanced settings.
-        let advanced = !engine::is_media_name(&name);
         let (mut go, mut cancel) = (false, false);
         egui::Modal::new(egui::Id::unique("offered")).show(ctx, |ui| {
             ui.set_width(480.0);
@@ -539,10 +537,8 @@ impl App {
                 });
                 ui.end_row();
             });
-            if advanced {
-                ui.add_space(8.0);
-                self.advanced_bar(ui);
-            }
+            ui.add_space(8.0);
+            self.advanced_bar(ui, true);
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 go = glass::button(ui, true, theme::primary(tr("Download"))).clicked();
@@ -554,6 +550,32 @@ impl App {
             self.take_download(ctx, session);
         } else if cancel {
             self.offered.pop_front();
+        }
+    }
+
+    /// Says that a newer release is out. Shown after any other message.
+    fn update_dialog(&mut self, ctx: &egui::Context) {
+        let Some(version) = &self.new_version else { return };
+        if self.warning.is_some() {
+            return;
+        }
+        let (mut update, mut later) = (false, false);
+        let modal = egui::Modal::new(egui::Id::unique("update")).show(ctx, |ui| {
+            ui.set_width(300.0);
+            ui.label(RichText::new("Tessa Downloader").size(18.0).strong());
+            ui.add_space(8.0);
+            ui.label(crate::words::fill("Version {} is available.", &[version]));
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                update = glass::button(ui, true, theme::primary(tr("Update"))).clicked();
+                later = glass::button(ui, true, egui::Button::new(tr("Later"))).clicked();
+            });
+        });
+        if update {
+            platform::open_page(crate::update::DOWNLOAD);
+        }
+        if update || later || modal.should_close() {
+            self.new_version = None;
         }
     }
 
@@ -833,6 +855,11 @@ impl App {
                         .desired_width(230.0)
                         .margin(vec2(10.0, 6.0)),
                 );
+                let finished = self.items.iter().any(Item::is_finished);
+                let clear = egui::Button::new(tr("Clear download list")).small();
+                if glass::button(ui, finished, clear).clicked() {
+                    self.confirm_clear = true;
+                }
             });
         });
         let count = match shown.len() {
@@ -1127,6 +1154,14 @@ impl App {
                 ui.checkbox(&mut self.extras.skip_sponsors, tr("Cut out sponsor parts (YouTube)"));
             });
 
+            if cfg!(windows) {
+                ui.add_space(8.0);
+                let words = tr("Start with Windows, in the background");
+                if ui.checkbox(&mut self.startup, words).changed() {
+                    crate::host::set_startup(self.startup);
+                }
+            }
+
             ui.add_space(12.0);
             let busy = !self.active.is_empty() || self.updating.is_some();
             ui.horizontal(|ui| {
@@ -1139,9 +1174,7 @@ impl App {
                         engine::update(&tools, cancel, emit)
                     });
                     self.updating = Some(events);
-                }
-                if glass::button(ui, !busy, egui::Button::new(tr("Clear download list"))).clicked() {
-                    self.confirm_clear = true;
+                    self.check_release(ui.ctx());
                 }
                 if self.updating.is_some() {
                     ui.spinner();
@@ -1244,6 +1277,13 @@ fn rows(ui: &mut egui::Ui, salt: &str, content: impl FnOnce(&mut egui::Ui)) {
 impl eframe::App for App {
     /// Runs even while the window is minimised, so queued downloads carry on.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if let Some(at) = self.minimise_at {
+            if std::time::Instant::now() >= at {
+                self.minimise_at = None;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
         self.receive(ctx);
         self.check_browser(ctx);
         self.run_next(ctx);
@@ -1312,6 +1352,7 @@ impl eframe::App for App {
         self.options_dialog(ui.ctx());
         self.files_dialog(ui.ctx());
         self.offer_dialog(ui.ctx());
+        self.update_dialog(ui.ctx());
         self.flight(ui.ctx());
         // Last, so a message is on top of any other pop-up.
         self.message_dialogs(ui.ctx());

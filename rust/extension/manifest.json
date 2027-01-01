@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Tessa Downloader",
-  "version": "1.4",
+  "version": "1.6",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmaKE9Kxyl680iztoJ5WfQhPg9cc4fSh0tdXytw2Va/3i7hxxGCrhvKoLS95XNTTzAYJqzCgZAPMBSl9iGRi7zIBtF7f4WQhAYWBJjkESE2jr9Ds9EYc1KWlPFi+mzfz/lKMsT/LX06+Ak4VmWMZHhdCzpl76R+wBEJ5Mqr/dSCxIBHyY8FRFZGQpjOmMa9jWN1nfS65ecDELMzt27W2bNY8j+7gcLLZQUbGo5UeHzirXv4l/CU8NORHWfTZ/mTts+VINQXghEjzCvg+9M1i0unrs4djMB2XU5pAG2CpNHSyxJjeQM9d9xYbixyE7K1q7j3FX888T6OCgBXJt9cgLeQIDAQAB",
   "description": "Send links and your browser's downloads to Tessa Downloader.",
-  "permissions": ["contextMenus", "downloads", "cookies", "storage", "scripting"],
+  "permissions": ["contextMenus", "downloads", "downloads.ui", "cookies", "storage", "scripting", "nativeMessaging"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [

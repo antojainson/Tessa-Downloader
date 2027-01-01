@@ -69,3 +69,4 @@ Arquivos torrent
 Concluído: o download teve erros.
 Verificação de atualização concluída.
 A atualização falhou.
+Iniciar com o Windows, em segundo plano
