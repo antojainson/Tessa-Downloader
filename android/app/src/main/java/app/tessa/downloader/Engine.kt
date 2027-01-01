@@ -280,9 +280,9 @@ object Engine {
         addOption("-o", "${folder.absolutePath}/$name.%(ext)s")
         // The full path, or the library puts its own arguments in place of these.
         addOption("--downloader", aria2Program(context).absolutePath)
-        val own = splitArgs(Options.PARTS) + "--ca-certificate=${certificates(context).absolutePath}"
+        val own = splitArgs(settings.splits) + "--ca-certificate=${certificates(context).absolutePath}"
         addOption("--downloader-args", "aria2c:${own.joinToString(" ")}")
-        addOption("--concurrent-fragments", Options.PARTS)
+        addOption("--concurrent-fragments", settings.splits)
         if (settings.speed > 0) addOption("--limit-rate", "${settings.speed}K")
         // A clip's subtitles and chapters would no longer line up with it.
         if (!clip) {

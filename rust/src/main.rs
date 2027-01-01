@@ -568,7 +568,7 @@ impl App {
             quality: self.quality,
             format: self.format,
             fps: self.fps,
-            parts: if self.has_kinds() { PARTS } else { self.splits },
+            parts: self.splits,
             extras: self.extras,
             playlist: self.playlist,
             login: if torrent { "None" } else { self.login }.to_string(),
@@ -1241,11 +1241,9 @@ impl App {
                 });
                 ui.end_row();
             });
-        // Only files and torrents have advanced settings, not videos or pictures.
-        if engine::is_torrent(&self.link) || web::has_file_ending(&self.link) {
-            ui.add_space(8.0);
-            self.advanced_bar(ui, !engine::is_torrent(&self.link));
-        }
+        // Every download has advanced settings.
+        ui.add_space(8.0);
+        self.advanced_bar(ui, !engine::is_torrent(&self.link));
     }
 
     /// A bar across the pop-up which opens and closes the advanced settings.

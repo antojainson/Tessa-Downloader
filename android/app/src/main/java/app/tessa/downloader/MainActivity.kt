@@ -326,7 +326,7 @@ class MainActivity : Activity() {
         }
         if (!Engine.isFile(link)) card.addView(loginRow())
         card.addView(startRow())
-        if (Engine.isFile(link)) advanced(card, splits = true)
+        advanced(card, splits = !Engine.isTorrent(link))
         holder.addView(card, look.wide())
         if (appearing) Motion.enter(card)
     }
