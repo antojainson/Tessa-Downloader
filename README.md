@@ -26,7 +26,7 @@
   <img src="docs/android.png" alt="Tessa Downloader on Android" width="220">
 </p>
 
-## New in 1.2
+## New in 1.3
 
 - **Update notice** on the computer and on Android when a new version is released
 - **Browser downloads go to Tessa**, and on Windows the extension opens the app if it is closed
